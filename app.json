@@ -32,6 +32,7 @@
       "./plugins/withQuickExpenseWidget",
       "./plugins/withQuickExpenseShortcut",
       "./plugins/withShortNativePaths",
+      "./plugins/withReleaseSigning",
       "expo-sqlite",
       "@react-native-community/datetimepicker"
     ]
