@@ -1,55 +1,116 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useRouter } from 'expo-router';
+import { FlatList, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { formatColones } from '../domain/money/formatColones';
-import { palettes, themeLabels, type ThemeVariant } from '../ui/theme/palettes';
+import { isSameMonth, monthOf } from '../domain/dates/dates';
+import { groupByDay, summarizeMonth } from '../domain/expenses/summary';
+import { AppText } from '../ui/components/AppText';
+import { PressableScale } from '../ui/components/PressableScale';
+import { StateMessage } from '../ui/components/StateMessage';
+import { useMonthExpenses } from '../ui/expenses/queries';
+import { DayCard } from '../ui/home/DayCard';
+import { HeroCard } from '../ui/home/HeroCard';
+import { MonthSwitcher } from '../ui/home/MonthSwitcher';
+import { ThemePicker } from '../ui/home/ThemePicker';
 import { useTheme } from '../ui/theme/ThemeProvider';
+import { radius, spacing } from '../ui/theme/tokens';
 
-const variants = Object.keys(palettes) as ThemeVariant[];
-
-/** Pantalla provisional de la base: se reemplaza por el dashboard. */
 export default function HomeScreen() {
-  const { variant, palette, setVariant } = useTheme();
+  const router = useRouter();
+  const { palette } = useTheme();
+  const query = useMonthExpenses();
 
   return (
-    <SafeAreaView style={[styles.screen, { backgroundColor: palette.background }]}>
-      <Text style={[styles.title, { color: palette.onSurface }]}>Mis Gastos</Text>
-
-      <View style={[styles.card, { backgroundColor: palette.primary }]}>
-        <Text style={{ color: palette.onPrimary }}>Monto de ejemplo</Text>
-        <Text style={[styles.amount, { color: palette.onPrimary }]}>{formatColones(12200)}</Text>
+    <SafeAreaView style={styles.screen}>
+      <View style={styles.header}>
+        <View style={[styles.logo, { backgroundColor: palette.primaryContainer }]}>
+          <AppText variant="title" color="onPrimaryContainer" maxFontSizeMultiplier={1.2}>₡</AppText>
+        </View>
+        <AppText variant="title" accessibilityRole="header">Mis Gastos</AppText>
       </View>
 
-      <View style={styles.chips}>
-        {variants.map((option) => {
-          const selected = option === variant;
-          return (
-            <Pressable
-              key={option}
-              accessibilityRole="button"
-              accessibilityState={{ selected }}
-              onPress={() => setVariant(option)}
-              style={[
-                styles.chip,
-                { backgroundColor: selected ? palette.secondary : palette.surfaceVariant },
-              ]}
-            >
-              <Text style={{ color: selected ? palette.onSecondary : palette.onSurface }}>
-                {themeLabels[option]}
-              </Text>
-            </Pressable>
-          );
-        })}
+      <View style={styles.screen}>
+        {query.status === 'error' ? (
+          <StateMessage
+            icon="⚠️"
+            title="No se pudieron cargar tus gastos"
+            body="Siguen guardados en el teléfono."
+            action={{ label: 'Intentar de nuevo', onPress: query.retry }}
+          />
+        ) : (
+          <MonthContent data={query.status === 'ready' ? query.data : null} />
+        )}
+      </View>
+
+      <View style={styles.footer}>
+        <PressableScale
+          accessibilityRole="button"
+          accessibilityLabel="Agregar gasto"
+          onPress={() => router.push('/add-expense')}
+          style={[styles.addButton, { backgroundColor: palette.primary, boxShadow: palette.shadow }]}
+        >
+          <AppText variant="heading" color="onPrimary">+  Agregar gasto</AppText>
+        </PressableScale>
       </View>
     </SafeAreaView>
   );
 }
 
+type MonthData = Extract<ReturnType<typeof useMonthExpenses>, { status: 'ready' }>['data'];
+
+function MonthContent({ data }: { data: MonthData | null }) {
+  const now = Date.now();
+  const groups = data ? groupByDay(data.expenses) : [];
+
+  return (
+    <FlatList
+      data={groups}
+      keyExtractor={(group) => String(group.day)}
+      renderItem={({ item }) => <DayCard group={item} now={now} />}
+      contentContainerStyle={styles.list}
+      ListHeaderComponent={
+        <View style={styles.listHeader}>
+          <MonthSwitcher />
+          {data && (
+            <HeroCard month={data.month} summary={summarizeMonth(data.expenses, data.month, now)} />
+          )}
+        </View>
+      }
+      ListEmptyComponent={
+        data ? <EmptyMonth isCurrent={isSameMonth(data.month, monthOf(now))} /> : undefined
+      }
+      ListFooterComponent={<ThemePicker />}
+      ListFooterComponentStyle={styles.listFooter}
+    />
+  );
+}
+
+function EmptyMonth({ isCurrent }: { isCurrent: boolean }) {
+  return isCurrent ? (
+    <StateMessage
+      icon="🧾"
+      title="Todavía no hay gastos este mes"
+      body="Toca «Agregar gasto» para registrar el primero. Solo necesitas el monto y la categoría."
+    />
+  ) : (
+    <StateMessage icon="🗓️" title="Sin gastos en este mes" body="No registraste nada en estas fechas." />
+  );
+}
+
 const styles = StyleSheet.create({
-  screen: { flex: 1, padding: 16, gap: 16 },
-  title: { fontSize: 22, fontWeight: 'bold' },
-  card: { borderRadius: 20, padding: 20, gap: 4 },
-  amount: { fontSize: 28, fontWeight: 'bold' },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { borderRadius: 999, paddingHorizontal: 16, minHeight: 48, justifyContent: 'center' },
+  screen: { flex: 1 },
+  header: {
+    flexDirection: 'row', alignItems: 'center', gap: spacing.md,
+    paddingHorizontal: spacing.lg, paddingVertical: spacing.sm,
+  },
+  logo: {
+    width: 44, height: 44, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center',
+  },
+  list: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xl, gap: spacing.lg },
+  listHeader: { gap: spacing.sm },
+  listFooter: { marginTop: spacing.sm },
+  footer: { paddingHorizontal: spacing.lg, paddingVertical: spacing.md },
+  addButton: {
+    minHeight: 56, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center',
+  },
 });
