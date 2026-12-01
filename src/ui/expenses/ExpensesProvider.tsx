@@ -2,7 +2,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
 
 import { insertCategory } from '../../data/categories/categoryRepository';
-import { deleteExpense, insertExpense } from '../../data/expenses/expenseRepository';
+import { deleteExpense, insertExpense, updateExpense } from '../../data/expenses/expenseRepository';
 import { monthOf, type Month } from '../../domain/dates/dates';
 import type { NewExpense } from '../../domain/expenses/expense';
 
@@ -14,6 +14,8 @@ interface ExpensesContextValue {
   revision: number;
   /** Guarda el gasto, muestra su mes y devuelve su id. */
   addExpense: (expense: NewExpense) => Promise<string>;
+  /** Actualiza el gasto y muestra su mes. */
+  editExpense: (id: string, expense: NewExpense) => Promise<void>;
   removeExpense: (id: string) => Promise<void>;
   /** Cambia cada vez que se crea una categoría. */
   categoriesRevision: number;
@@ -36,6 +38,12 @@ export function ExpensesProvider({ children }: { children: ReactNode }) {
     return id;
   }, [db]);
 
+  const editExpense = useCallback(async (id: string, expense: NewExpense) => {
+    await updateExpense(db, id, expense);
+    setMonth(monthOf(expense.dateMillis));
+    setRevision((current) => current + 1);
+  }, [db]);
+
   const removeExpense = useCallback(async (id: string) => {
     await deleteExpense(db, id);
     setRevision((current) => current + 1);
@@ -49,9 +57,10 @@ export function ExpensesProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo(
     () => ({
-      month, setMonth, revision, addExpense, removeExpense, categoriesRevision, addCategory,
+      month, setMonth, revision, addExpense, editExpense, removeExpense,
+      categoriesRevision, addCategory,
     }),
-    [month, revision, addExpense, removeExpense, categoriesRevision, addCategory],
+    [month, revision, addExpense, editExpense, removeExpense, categoriesRevision, addCategory],
   );
   return <ExpensesContext.Provider value={value}>{children}</ExpensesContext.Provider>;
 }

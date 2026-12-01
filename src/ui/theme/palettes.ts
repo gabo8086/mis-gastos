@@ -16,6 +16,7 @@ export interface Palette {
   onSurfaceVariant: string;
   outline: string;
   error: string;
+  onError: string;
   errorContainer: string;
   /** Fondo de la tarjeta destacada; `hero` es el color de respaldo del degradado. */
   hero: string;
@@ -44,6 +45,7 @@ const greenAmber: Palette = {
   onSurfaceVariant: '#4A5147',
   outline: '#C3CCBE',
   error: '#BA1A1A',
+  onError: '#FFFFFF',
   errorContainer: '#FFDAD6',
   hero: '#2E7D32',
   heroGradient: 'linear-gradient(135deg, #1B5E20 0%, #2E7D32 60%, #43803A 100%)',
@@ -70,6 +72,7 @@ const blueWhite: Palette = {
   onSurfaceVariant: '#454B57',
   outline: '#C2CAD8',
   error: '#BA1A1A',
+  onError: '#FFFFFF',
   errorContainer: '#FFDAD6',
   hero: '#0D47A1',
   heroGradient: 'linear-gradient(135deg, #0A3680 0%, #0D47A1 55%, #1767BD 100%)',
@@ -97,6 +100,7 @@ const dark: Palette = {
   onSurfaceVariant: '#B4BAC6',
   outline: '#3B424D',
   error: '#FFB4AB',
+  onError: '#690005',
   errorContainer: '#5C1512',
   hero: '#00458A',
   heroGradient: 'linear-gradient(135deg, #00305F 0%, #00458A 60%, #10569F 100%)',

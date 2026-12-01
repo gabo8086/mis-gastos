@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 
 import { listCategories } from '../../data/categories/categoryRepository';
 import type { Database } from '../../data/db/database';
-import { listExpensesBetween } from '../../data/expenses/expenseRepository';
+import { getExpense, listExpensesBetween } from '../../data/expenses/expenseRepository';
 import { monthRange } from '../../domain/dates/dates';
 import { useExpenses } from './ExpensesProvider';
 
@@ -42,6 +42,12 @@ export function useCategories() {
     // `categoriesRevision` fuerza una nueva lectura tras crear una categoría.
     [categoriesRevision],
   );
+  return useQuery(load);
+}
+
+/** Lee el gasto una sola vez, para que no cambie mientras se edita. */
+export function useExpense(id: string) {
+  const load = useCallback((db: Database) => getExpense(db, id), [id]);
   return useQuery(load);
 }
 
