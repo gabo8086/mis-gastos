@@ -13,14 +13,16 @@ import { MIN_TOUCH, spacing } from '../theme/tokens';
 interface ExpenseRowProps {
   expense: Expense;
   separated: boolean;
+  /** Fecha corta; se omite si la lista ya está agrupada por día. */
+  day?: string;
 }
 
 /** Fila de un gasto; al tocarla se abre para editarlo. */
-export function ExpenseRow({ expense, separated }: ExpenseRowProps) {
+export function ExpenseRow({ expense, separated, day }: ExpenseRowProps) {
   const router = useRouter();
   const { palette } = useTheme();
   const { id, categories, description, amount } = expense;
-  const label = [formatColones(amount), description, formatCategoryNames(categories)]
+  const label = [formatColones(amount), description, formatCategoryNames(categories), day]
     .filter(Boolean)
     .join(', ');
 
@@ -43,7 +45,10 @@ export function ExpenseRow({ expense, separated }: ExpenseRowProps) {
           {categories.map((category) => <CategoryPill key={category.id} name={category.name} />)}
         </View>
       </View>
-      <AppText variant="heading">{formatColones(amount)}</AppText>
+      <View style={styles.amount}>
+        <AppText variant="heading">{formatColones(amount)}</AppText>
+        {day && <AppText variant="caption" color="onSurfaceVariant">{day}</AppText>}
+      </View>
       <AppText variant="title" color="onSurfaceVariant" maxFontSizeMultiplier={1.2}>›</AppText>
     </PressableScale>
   );
@@ -55,5 +60,6 @@ const styles = StyleSheet.create({
     minHeight: MIN_TOUCH, paddingVertical: spacing.md,
   },
   texts: { flex: 1, gap: spacing.xs },
+  amount: { alignItems: 'flex-end' },
   pills: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
 });

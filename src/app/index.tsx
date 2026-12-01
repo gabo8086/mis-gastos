@@ -1,18 +1,19 @@
 import { useRouter } from 'expo-router';
-import { FlatList, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { isSameMonth, monthOf } from '../domain/dates/dates';
-import { groupByDay, summarizeMonth } from '../domain/expenses/summary';
+import { summarizeMonth } from '../domain/expenses/summary';
 import { AppText } from '../ui/components/AppText';
 import { IconButton } from '../ui/components/IconButton';
 import { PressableScale } from '../ui/components/PressableScale';
 import { SnackbarHost } from '../ui/components/Snackbar';
 import { StateMessage } from '../ui/components/StateMessage';
 import { useMonthExpenses } from '../ui/expenses/queries';
-import { DayCard } from '../ui/home/DayCard';
+import { EmptyMonth } from '../ui/home/EmptyMonth';
 import { HeroCard } from '../ui/home/HeroCard';
 import { MonthSwitcher } from '../ui/home/MonthSwitcher';
+import { RecentExpenses } from '../ui/home/RecentExpenses';
 import { useTheme } from '../ui/theme/ThemeProvider';
 import { radius, spacing } from '../ui/theme/tokens';
 
@@ -71,38 +72,22 @@ type MonthData = Extract<ReturnType<typeof useMonthExpenses>, { status: 'ready' 
 
 function MonthContent({ data }: { data: MonthData | null }) {
   const now = Date.now();
-  const groups = data ? groupByDay(data.expenses) : [];
 
   return (
-    <FlatList
-      data={groups}
-      keyExtractor={(group) => String(group.day)}
-      renderItem={({ item }) => <DayCard group={item} now={now} />}
-      contentContainerStyle={styles.list}
-      ListHeaderComponent={
-        <View style={styles.listHeader}>
-          <MonthSwitcher />
-          {data && (
-            <HeroCard month={data.month} summary={summarizeMonth(data.expenses, data.month, now)} />
-          )}
-        </View>
-      }
-      ListEmptyComponent={
-        data ? <EmptyMonth isCurrent={isSameMonth(data.month, monthOf(now))} /> : undefined
-      }
-    />
-  );
-}
-
-function EmptyMonth({ isCurrent }: { isCurrent: boolean }) {
-  return isCurrent ? (
-    <StateMessage
-      icon="🧾"
-      title="Todavía no hay gastos este mes"
-      body="Toca «Agregar gasto» para registrar el primero. Solo necesitas el monto y la categoría."
-    />
-  ) : (
-    <StateMessage icon="🗓️" title="Sin gastos en este mes" body="No registraste nada en estas fechas." />
+    <ScrollView contentContainerStyle={styles.content}>
+      <View style={styles.month}>
+        <MonthSwitcher />
+        {data && (
+          <HeroCard month={data.month} summary={summarizeMonth(data.expenses, data.month, now)} />
+        )}
+      </View>
+      {data &&
+        (data.expenses.length > 0 ? (
+          <RecentExpenses expenses={data.expenses} now={now} />
+        ) : (
+          <EmptyMonth isCurrent={isSameMonth(data.month, monthOf(now))} />
+        ))}
+    </ScrollView>
   );
 }
 
@@ -116,8 +101,8 @@ const styles = StyleSheet.create({
     width: 44, height: 44, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center',
   },
   title: { flex: 1 },
-  list: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xl, gap: spacing.lg },
-  listHeader: { gap: spacing.sm },
+  content: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xl, gap: spacing.lg },
+  month: { gap: spacing.sm },
   footer: { paddingHorizontal: spacing.lg, paddingVertical: spacing.md },
   addButton: {
     minHeight: 56, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center',
