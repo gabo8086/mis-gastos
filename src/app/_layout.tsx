@@ -40,6 +40,7 @@ function RootNavigator() {
         <Stack.Screen name="index" />
         <Stack.Screen name="add-expense" options={{ animation: 'slide_from_bottom' }} />
         <Stack.Screen name="expense/[id]" options={{ animation: 'slide_from_bottom' }} />
+        <Stack.Screen name="quick-expense" options={{ animation: 'fade' }} />
         <Stack.Screen name="expenses" />
         <Stack.Screen name="settings" />
         <Stack.Screen name="categories" />

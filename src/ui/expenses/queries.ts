@@ -3,6 +3,8 @@ import { useCallback, useEffect, useState } from 'react';
 
 import { listCategories, listCategoryUsage } from '../../data/categories/categoryRepository';
 import type { Database } from '../../data/db/database';
+import { loadQuickCategoryId } from '../../data/preferences/quickCategoryPreference';
+import { resolveQuickCategory } from '../../domain/categories/quickCategory';
 import { getExpense, listExpensesBetween } from '../../data/expenses/expenseRepository';
 import { monthRange } from '../../domain/dates/dates';
 import { useExpenses } from './ExpensesProvider';
@@ -49,6 +51,17 @@ export function useCategories() {
 export function useCategoryUsage() {
   const { categoriesRevision } = useExpenses();
   const load = useCallback((db: Database) => listCategoryUsage(db), [categoriesRevision]);
+  return useQuery(load);
+}
+
+/** Categoría con la que se guarda el gasto rápido. */
+export function useQuickCategory() {
+  const { categoriesRevision } = useExpenses();
+  const load = useCallback(
+    async (db: Database) => resolveQuickCategory(await listCategories(db), await loadQuickCategoryId()),
+    // `categoriesRevision` fuerza una nueva lectura si cambia la elegida.
+    [categoriesRevision],
+  );
   return useQuery(load);
 }
 
