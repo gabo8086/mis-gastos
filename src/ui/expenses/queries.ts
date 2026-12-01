@@ -1,7 +1,7 @@
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useEffect, useState } from 'react';
 
-import { listCategories } from '../../data/categories/categoryRepository';
+import { listCategories, listCategoryUsage } from '../../data/categories/categoryRepository';
 import type { Database } from '../../data/db/database';
 import { getExpense, listExpensesBetween } from '../../data/expenses/expenseRepository';
 import { monthRange } from '../../domain/dates/dates';
@@ -39,9 +39,16 @@ export function useCategories() {
   const { categoriesRevision } = useExpenses();
   const load = useCallback(
     (db: Database) => listCategories(db),
-    // `categoriesRevision` fuerza una nueva lectura tras crear una categoría.
+    // `categoriesRevision` fuerza una nueva lectura si cambian las categorías.
     [categoriesRevision],
   );
+  return useQuery(load);
+}
+
+/** Categorías con su cantidad de gastos, para administrarlas. */
+export function useCategoryUsage() {
+  const { categoriesRevision } = useExpenses();
+  const load = useCallback((db: Database) => listCategoryUsage(db), [categoriesRevision]);
   return useQuery(load);
 }
 

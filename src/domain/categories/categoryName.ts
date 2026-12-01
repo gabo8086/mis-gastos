@@ -13,6 +13,7 @@ function comparable(name: string): string {
   return clean(name).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 }
 
+/** Para renombrar, `existing` no debe incluir la propia categoría. */
 export function checkCategoryName(input: string, existing: readonly Category[]): CategoryNameCheck {
   const name = clean(input);
   if (name === '') return { ok: false, error: 'Escribe un nombre' };

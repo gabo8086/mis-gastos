@@ -229,6 +229,7 @@ export function ExpenseFormScreen({
       {creatingCategory && categories.status === 'ready' && (
         <NewCategoryDialog
           existing={categories.data}
+          hint="Quedará marcada en este gasto y disponible para los próximos."
           onCreate={createCategory}
           onClose={() => setCreatingCategory(false)}
         />

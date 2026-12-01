@@ -10,11 +10,12 @@ import { MIN_TOUCH, radius, spacing } from '../theme/tokens';
 
 interface NewCategoryDialogProps {
   existing: readonly Category[];
+  hint: string;
   onCreate: (name: string) => Promise<void>;
   onClose: () => void;
 }
 
-export function NewCategoryDialog({ existing, onCreate, onClose }: NewCategoryDialogProps) {
+export function NewCategoryDialog({ existing, hint, onCreate, onClose }: NewCategoryDialogProps) {
   const { palette } = useTheme();
   const [input, setInput] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -66,9 +67,7 @@ export function NewCategoryDialog({ existing, onCreate, onClose }: NewCategoryDi
         {error ? (
           <AppText variant="label" color="error" accessibilityLiveRegion="assertive">⚠ {error}</AppText>
         ) : (
-          <AppText variant="caption" color="onSurfaceVariant">
-            Quedará marcada en este gasto y disponible para los próximos.
-          </AppText>
+          <AppText variant="caption" color="onSurfaceVariant">{hint}</AppText>
         )}
       </View>
       <View style={styles.actions}>

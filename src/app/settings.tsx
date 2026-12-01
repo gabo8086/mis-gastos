@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import type { ThemeVariant } from '../domain/theme/themeVariant';
 import { AppText } from '../ui/components/AppText';
 import { IconButton } from '../ui/components/IconButton';
+import { SettingsLink } from '../ui/settings/SettingsLink';
 import { ThemePicker } from '../ui/settings/ThemePicker';
 import { useTheme } from '../ui/theme/ThemeProvider';
 import { spacing } from '../ui/theme/tokens';
@@ -31,6 +32,11 @@ export default function SettingsScreen() {
         <AppText variant="title" accessibilityRole="header">Configuración</AppText>
       </View>
       <ScrollView contentContainerStyle={styles.content}>
+        <SettingsLink
+          title="Categorías"
+          detail="Crear, renombrar o eliminar"
+          onPress={() => router.push('/categories')}
+        />
         <View>
           <AppText variant="heading" accessibilityRole="header">Colores</AppText>
           {saveFailed ? (

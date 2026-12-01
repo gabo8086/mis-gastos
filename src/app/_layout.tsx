@@ -42,6 +42,7 @@ function RootNavigator() {
         <Stack.Screen name="expense/[id]" options={{ animation: 'slide_from_bottom' }} />
         <Stack.Screen name="expenses" />
         <Stack.Screen name="settings" />
+        <Stack.Screen name="categories" />
       </Stack>
     </>
   );

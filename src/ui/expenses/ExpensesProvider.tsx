@@ -1,7 +1,9 @@
 import { useSQLiteContext } from 'expo-sqlite';
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
 
-import { insertCategory } from '../../data/categories/categoryRepository';
+import {
+  deleteCategory, insertCategory, renameCategory,
+} from '../../data/categories/categoryRepository';
 import { deleteExpense, insertExpense, updateExpense } from '../../data/expenses/expenseRepository';
 import { monthOf, type Month } from '../../domain/dates/dates';
 import type { NewExpense } from '../../domain/expenses/expense';
@@ -10,17 +12,20 @@ interface ExpensesContextValue {
   /** Mes que se está viendo en el inicio. */
   month: Month;
   setMonth: (month: Month) => void;
-  /** Cambia cada vez que se guarda o se elimina un gasto. */
+  /** Cambia cada vez que cambian los gastos o los nombres de sus categorías. */
   revision: number;
   /** Guarda el gasto, muestra su mes y devuelve su id. */
   addExpense: (expense: NewExpense) => Promise<string>;
   /** Actualiza el gasto y muestra su mes. */
   editExpense: (id: string, expense: NewExpense) => Promise<void>;
   removeExpense: (id: string) => Promise<void>;
-  /** Cambia cada vez que se crea una categoría. */
+  /** Cambia cada vez que se crea, renombra o elimina una categoría. */
   categoriesRevision: number;
   /** Guarda la categoría y devuelve su id. */
   addCategory: (name: string) => Promise<string>;
+  editCategory: (id: string, name: string) => Promise<void>;
+  /** Elimina la categoría y pasa sus gastos a `moveToId`, si tiene. */
+  removeCategory: (id: string, moveToId: string | null) => Promise<void>;
 }
 
 const ExpensesContext = createContext<ExpensesContextValue | null>(null);
@@ -55,12 +60,30 @@ export function ExpensesProvider({ children }: { children: ReactNode }) {
     return id;
   }, [db]);
 
+  const categoriesChanged = useCallback(() => {
+    setCategoriesRevision((current) => current + 1);
+    setRevision((current) => current + 1);
+  }, []);
+
+  const editCategory = useCallback(async (id: string, name: string) => {
+    await renameCategory(db, id, name);
+    categoriesChanged();
+  }, [db, categoriesChanged]);
+
+  const removeCategory = useCallback(async (id: string, moveToId: string | null) => {
+    await deleteCategory(db, id, moveToId);
+    categoriesChanged();
+  }, [db, categoriesChanged]);
+
   const value = useMemo(
     () => ({
       month, setMonth, revision, addExpense, editExpense, removeExpense,
-      categoriesRevision, addCategory,
+      categoriesRevision, addCategory, editCategory, removeCategory,
     }),
-    [month, revision, addExpense, editExpense, removeExpense, categoriesRevision, addCategory],
+    [
+      month, revision, addExpense, editExpense, removeExpense,
+      categoriesRevision, addCategory, editCategory, removeCategory,
+    ],
   );
   return <ExpensesContext.Provider value={value}>{children}</ExpensesContext.Provider>;
 }
