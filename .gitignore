@@ -1,14 +1,36 @@
-*.iml
-.gradle/
-/local.properties
+# Dependencias
+node_modules/
+
+# Expo
+.expo/
+dist/
+expo-env.d.ts
+.metro-health-check*
+
+# Proyecto nativo (se genera con expo prebuild)
+/android
+/ios
+
+# Firma y secretos
+*.jks
+*.keystore
+*.p8
+*.p12
+*.key
+*.pem
+.env*.local
+
+# TypeScript
+*.tsbuildinfo
+
+# Logs
+npm-debug.*
+
+# IDE y sistema
 /.idea/
+*.iml
+local.properties
 .DS_Store
 
 # Instrucciones del proyecto para Claude Code (solo locales, no se sube al repo)
 /CLAUDE.md
-build/
-/captures
-.externalNativeBuild
-.cxx
-local.properties
-*.hprof
