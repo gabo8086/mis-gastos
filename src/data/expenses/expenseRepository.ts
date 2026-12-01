@@ -1,34 +1,34 @@
-import type { ExpenseWithCategory, NewExpense } from '../../domain/expenses/expense';
+import type { Category } from '../../domain/categories/category';
+import type { Expense, NewExpense } from '../../domain/expenses/expense';
 import type { Database } from '../db/database';
+import { newUuid } from '../db/uuid';
 
-interface ExpenseRow {
-  id: string;
-  amount: number;
-  categoryId: string;
-  description: string;
-  dateMillis: number;
-  categoryName: string;
-  categoryIcon: string;
+type ExpenseRow = Omit<Expense, 'categories'>;
+
+interface ExpenseCategoryRow extends Category {
+  expenseId: string;
 }
 
-const NEW_UUID = `
-  SELECT lower(
-    substr(h, 1, 8) || '-' || substr(h, 9, 4) || '-4' || substr(h, 14, 3) || '-' ||
-    substr('89ab', 1 + (abs(random()) % 4), 1) || substr(h, 18, 3) || '-' || substr(h, 21, 12)
-  ) AS id
-  FROM (SELECT hex(randomblob(16)) AS h)`;
-
-/** Guarda el gasto y devuelve su id (UUID v4). */
+/** Guarda el gasto con sus categorías y devuelve su id. */
 export async function insertExpense(db: Database, expense: NewExpense): Promise<string> {
-  const row = await db.getFirstAsync<{ id: string }>(NEW_UUID, []);
-  if (!row) throw new Error('No se pudo generar el id del gasto.');
-  await db.runAsync(
-    'INSERT INTO expenses (id, amount, categoryId, description, dateMillis) VALUES (?, ?, ?, ?, ?)',
-    [row.id, expense.amount, expense.categoryId, expense.description, expense.dateMillis],
-  );
-  return row.id;
+  if (expense.categoryIds.length === 0) throw new Error('El gasto necesita una categoría.');
+  const id = await newUuid(db);
+  await db.withTransactionAsync(async () => {
+    await db.runAsync(
+      'INSERT INTO expenses (id, amount, description, dateMillis) VALUES (?, ?, ?, ?)',
+      [id, expense.amount, expense.description, expense.dateMillis],
+    );
+    for (const categoryId of expense.categoryIds) {
+      await db.runAsync(
+        'INSERT INTO expense_categories (expenseId, categoryId) VALUES (?, ?)',
+        [id, categoryId],
+      );
+    }
+  });
+  return id;
 }
 
+/** Elimina el gasto; sus vínculos con categorías se eliminan en cascada. */
 export async function deleteExpense(db: Database, id: string): Promise<void> {
   await db.runAsync('DELETE FROM expenses WHERE id = ?', [id]);
 }
@@ -38,18 +38,28 @@ export async function listExpensesBetween(
   db: Database,
   start: number,
   end: number,
-): Promise<ExpenseWithCategory[]> {
+): Promise<Expense[]> {
   const rows = await db.getAllAsync<ExpenseRow>(
-    `SELECT e.id, e.amount, e.categoryId, e.description, e.dateMillis,
-            c.name AS categoryName, c.icon AS categoryIcon
-       FROM expenses e
-       JOIN categories c ON c.id = e.categoryId
-      WHERE e.dateMillis >= ? AND e.dateMillis < ?
-      ORDER BY e.dateMillis DESC, e.rowid DESC`,
+    `SELECT id, amount, description, dateMillis
+       FROM expenses
+      WHERE dateMillis >= ? AND dateMillis < ?
+      ORDER BY dateMillis DESC, rowid DESC`,
     [start, end],
   );
-  return rows.map(({ categoryName, categoryIcon, ...expense }) => ({
-    ...expense,
-    category: { id: expense.categoryId, name: categoryName, icon: categoryIcon },
-  }));
+  const links = await db.getAllAsync<ExpenseCategoryRow>(
+    `SELECT ec.expenseId, c.id, c.name
+       FROM expense_categories ec
+       JOIN expenses e ON e.id = ec.expenseId
+       JOIN categories c ON c.id = ec.categoryId
+      WHERE e.dateMillis >= ? AND e.dateMillis < ?
+      ORDER BY ec.rowid`,
+    [start, end],
+  );
+  const byExpense = new Map<string, Category[]>();
+  for (const { expenseId, id, name } of links) {
+    const categories = byExpense.get(expenseId) ?? [];
+    categories.push({ id, name });
+    byExpense.set(expenseId, categories);
+  }
+  return rows.map((row) => ({ ...row, categories: byExpense.get(row.id) ?? [] }));
 }

@@ -1,11 +1,10 @@
 import { createNodeDatabase } from '../../testing/nodeDatabase';
-import { DEFAULT_CATEGORIES } from '../categories/defaultCategories';
-import { migrateDatabase } from '../db/migrations';
+import { INITIAL_CATEGORIES, migrateDatabase } from '../db/migrations';
 import { deleteExpense, insertExpense, listExpensesBetween } from './expenseRepository';
 
-const [food, shopping] = DEFAULT_CATEGORIES;
-const expense = (dateMillis: number, amount = 7200) => ({
-  amount, categoryId: food.id, description: 'café', dateMillis,
+const [food, shopping] = INITIAL_CATEGORIES.map(({ id, name }) => ({ id, name }));
+const expense = (dateMillis: number, amount = 7200, categoryIds: string[] = [food.id]) => ({
+  amount, categoryIds, description: 'café', dateMillis,
 });
 
 describe('expenseRepository', () => {
@@ -16,12 +15,22 @@ describe('expenseRepository', () => {
   });
   afterEach(() => db.close());
 
+  const count = async (table: string) =>
+    (await db.getFirstAsync<{ n: number }>(`SELECT COUNT(*) AS n FROM ${table}`, []))?.n;
+
   it('guarda un gasto y lo devuelve con su categoría', async () => {
     const id = await insertExpense(db, expense(1000));
     expect(id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
     expect(await listExpensesBetween(db, 0, 2000)).toEqual([
-      { id, ...expense(1000), category: food },
+      { id, amount: 7200, description: 'café', dateMillis: 1000, categories: [food] },
     ]);
+  });
+
+  it('guarda varias categorías en el orden elegido, sin duplicar el gasto', async () => {
+    await insertExpense(db, expense(1000, 7200, [shopping.id, food.id]));
+    const found = await listExpensesBetween(db, 0, 2000);
+    expect(found).toHaveLength(1);
+    expect(found[0].categories).toEqual([shopping, food]);
   });
 
   it('genera ids distintos', async () => {
@@ -53,20 +62,31 @@ describe('expenseRepository', () => {
     expect(saved.dateMillis).toBe(1_796_142_600_123);
   });
 
-  it('elimina solo el gasto indicado', async () => {
+  it('elimina solo el gasto indicado y sus vínculos, no las categorías', async () => {
     const kept = await insertExpense(db, expense(1000));
-    const removed = await insertExpense(db, { ...expense(1001), categoryId: shopping.id });
+    const removed = await insertExpense(db, expense(1001, 500, [shopping.id, food.id]));
     await deleteExpense(db, removed);
     const found = await listExpensesBetween(db, 0, 2000);
     expect(found.map(({ id }) => id)).toEqual([kept]);
+    expect(await count('expense_categories')).toBe(1);
+    expect(await count('categories')).toBe(INITIAL_CATEGORIES.length);
   });
 
   it.each([0, -500, 12.5])('la base rechaza el monto %p', async (amount) => {
     await expect(insertExpense(db, expense(1000, amount))).rejects.toThrow();
   });
 
-  it('la base rechaza categorías inexistentes y borrar una categoría con gastos', async () => {
-    await expect(insertExpense(db, { ...expense(1), categoryId: 'nada' })).rejects.toThrow();
+  it('no deja un gasto a medias si una categoría no existe', async () => {
+    await expect(insertExpense(db, expense(1, 100, [food.id, 'nada']))).rejects.toThrow();
+    expect(await count('expenses')).toBe(0);
+    expect(await count('expense_categories')).toBe(0);
+  });
+
+  it('rechaza un gasto sin categorías', async () => {
+    await expect(insertExpense(db, expense(1, 100, []))).rejects.toThrow('categoría');
+  });
+
+  it('la base impide borrar una categoría con gastos', async () => {
     await insertExpense(db, expense(1000));
     await expect(db.runAsync('DELETE FROM categories WHERE id = ?', [food.id])).rejects.toThrow();
     await db.runAsync('DELETE FROM categories WHERE id = ?', [shopping.id]);
