@@ -5,6 +5,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { DATABASE_NAME } from '../data/db/database';
 import { migrateDatabase } from '../data/db/migrations';
+import { DEFAULT_THEME_VARIANT } from '../domain/theme/themeVariant';
 import { SnackbarProvider } from '../ui/components/Snackbar';
 import { StateMessage } from '../ui/components/StateMessage';
 import { ExpensesProvider } from '../ui/expenses/ExpensesProvider';
@@ -12,7 +13,7 @@ import { ThemeProvider, useTheme } from '../ui/theme/ThemeProvider';
 
 export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
   return (
-    <ThemeProvider>
+    <ThemeProvider initialVariant={DEFAULT_THEME_VARIANT}>
       <View style={styles.error}>
         <StateMessage
           icon="🛠️"
@@ -38,6 +39,7 @@ function RootNavigator() {
       >
         <Stack.Screen name="index" />
         <Stack.Screen name="add-expense" options={{ animation: 'slide_from_bottom' }} />
+        <Stack.Screen name="settings" />
       </Stack>
     </>
   );

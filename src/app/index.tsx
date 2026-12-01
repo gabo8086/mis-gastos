@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { isSameMonth, monthOf } from '../domain/dates/dates';
 import { groupByDay, summarizeMonth } from '../domain/expenses/summary';
 import { AppText } from '../ui/components/AppText';
+import { IconButton } from '../ui/components/IconButton';
 import { PressableScale } from '../ui/components/PressableScale';
 import { SnackbarHost } from '../ui/components/Snackbar';
 import { StateMessage } from '../ui/components/StateMessage';
@@ -12,9 +13,11 @@ import { useMonthExpenses } from '../ui/expenses/queries';
 import { DayCard } from '../ui/home/DayCard';
 import { HeroCard } from '../ui/home/HeroCard';
 import { MonthSwitcher } from '../ui/home/MonthSwitcher';
-import { ThemePicker } from '../ui/home/ThemePicker';
 import { useTheme } from '../ui/theme/ThemeProvider';
 import { radius, spacing } from '../ui/theme/tokens';
+
+/** El selector de variante pide el símbolo como texto y no como emoji. */
+const GEAR = '⚙︎';
 
 export default function HomeScreen() {
   const router = useRouter();
@@ -27,7 +30,13 @@ export default function HomeScreen() {
         <View style={[styles.logo, { backgroundColor: palette.primaryContainer }]}>
           <AppText variant="title" color="onPrimaryContainer" maxFontSizeMultiplier={1.2}>₡</AppText>
         </View>
-        <AppText variant="title" accessibilityRole="header">Mis Gastos</AppText>
+        <AppText variant="title" accessibilityRole="header" style={styles.title}>Mis Gastos</AppText>
+        <IconButton
+          glyph={GEAR}
+          glyphSize={28}
+          label="Configuración"
+          onPress={() => router.push('/settings')}
+        />
       </View>
 
       <View style={styles.screen}>
@@ -81,8 +90,6 @@ function MonthContent({ data }: { data: MonthData | null }) {
       ListEmptyComponent={
         data ? <EmptyMonth isCurrent={isSameMonth(data.month, monthOf(now))} /> : undefined
       }
-      ListFooterComponent={<ThemePicker />}
-      ListFooterComponentStyle={styles.listFooter}
     />
   );
 }
@@ -108,9 +115,9 @@ const styles = StyleSheet.create({
   logo: {
     width: 44, height: 44, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center',
   },
+  title: { flex: 1 },
   list: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xl, gap: spacing.lg },
   listHeader: { gap: spacing.sm },
-  listFooter: { marginTop: spacing.sm },
   footer: { paddingHorizontal: spacing.lg, paddingVertical: spacing.md },
   addButton: {
     minHeight: 56, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center',

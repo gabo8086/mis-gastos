@@ -1,3 +1,5 @@
+import type { ThemeVariant } from '../../domain/theme/themeVariant';
+
 export interface Palette {
   primary: string;
   onPrimary: string;
@@ -25,8 +27,6 @@ export interface Palette {
   inversePrimary: string;
   shadow: string;
 }
-
-export type ThemeVariant = 'greenAmber' | 'blueWhite' | 'dark';
 
 const greenAmber: Palette = {
   primary: '#2E7D32',
