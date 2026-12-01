@@ -2,7 +2,6 @@ import {
   createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode,
 } from 'react';
 import { AccessibilityInfo, Animated, Pressable, StyleSheet } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTheme } from '../theme/ThemeProvider';
 import { MIN_TOUCH, radius, spacing } from '../theme/tokens';
@@ -15,11 +14,15 @@ interface SnackbarMessage {
 
 type ShowSnackbar = (message: SnackbarMessage) => void;
 
-const VISIBLE_MS = 7000;
-/** Deja libre el botón principal de la pantalla. */
-const BOTTOM_OFFSET = 88;
+interface SnackbarContextValue {
+  message: SnackbarMessage | null;
+  show: ShowSnackbar;
+  dismiss: () => void;
+}
 
-const SnackbarContext = createContext<ShowSnackbar | null>(null);
+const VISIBLE_MS = 7000;
+
+const SnackbarContext = createContext<SnackbarContextValue | null>(null);
 
 export function SnackbarProvider({ children }: { children: ReactNode }) {
   const [message, setMessage] = useState<SnackbarMessage | null>(null);
@@ -37,17 +40,21 @@ export function SnackbarProvider({ children }: { children: ReactNode }) {
     return () => clearTimeout(timer);
   }, [message, dismiss]);
 
-  return (
-    <SnackbarContext.Provider value={show}>
-      {children}
-      {message && <SnackbarView message={message} onDismiss={dismiss} />}
-    </SnackbarContext.Provider>
-  );
+  const value = useMemo(() => ({ message, show, dismiss }), [message, show, dismiss]);
+  return <SnackbarContext.Provider value={value}>{children}</SnackbarContext.Provider>;
+}
+
+/**
+ * Muestra el aviso al pie de su contenedor. Solo lo incluyen las pantallas
+ * donde no tapa controles.
+ */
+export function SnackbarHost() {
+  const { message, dismiss } = useSnackbarContext();
+  return message && <SnackbarView message={message} onDismiss={dismiss} />;
 }
 
 function SnackbarView({ message, onDismiss }: { message: SnackbarMessage; onDismiss: () => void }) {
   const { palette } = useTheme();
-  const { bottom } = useSafeAreaInsets();
   const progress = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
@@ -65,7 +72,6 @@ function SnackbarView({ message, onDismiss }: { message: SnackbarMessage; onDism
       style={[
         styles.container,
         {
-          bottom: bottom + BOTTOM_OFFSET,
           backgroundColor: palette.inverseSurface,
           opacity: progress,
           transform: [{ translateY }],
@@ -89,15 +95,19 @@ function SnackbarView({ message, onDismiss }: { message: SnackbarMessage; onDism
   );
 }
 
+function useSnackbarContext(): SnackbarContextValue {
+  const value = useContext(SnackbarContext);
+  if (!value) throw new Error('useSnackbar debe usarse dentro de SnackbarProvider');
+  return value;
+}
+
 export function useSnackbar(): ShowSnackbar {
-  const show = useContext(SnackbarContext);
-  if (!show) throw new Error('useSnackbar debe usarse dentro de SnackbarProvider');
-  return show;
+  return useSnackbarContext().show;
 }
 
 const styles = StyleSheet.create({
   container: {
-    position: 'absolute', left: spacing.lg, right: spacing.lg,
+    position: 'absolute', left: spacing.lg, right: spacing.lg, bottom: spacing.xs,
     flexDirection: 'row', alignItems: 'center',
     minHeight: 56, paddingLeft: spacing.lg, paddingRight: spacing.sm,
     borderRadius: radius.sm, boxShadow: '0px 4px 16px rgba(0, 0, 0, 0.25)',
