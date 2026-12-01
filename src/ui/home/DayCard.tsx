@@ -7,8 +7,7 @@ import { formatColones } from '../../domain/money/formatColones';
 import { capitalizeFirst } from '../../domain/text/capitalizeFirst';
 import { AppText } from '../components/AppText';
 import { Card } from '../components/Card';
-import { CategoryPill } from '../components/CategoryPill';
-import { useTheme } from '../theme/ThemeProvider';
+import { ExpenseRow } from '../expenses/ExpenseRow';
 import { spacing } from '../theme/tokens';
 
 export function DayCard({ group, now }: { group: DayGroup<Expense>; now: number }) {
@@ -27,37 +26,10 @@ export function DayCard({ group, now }: { group: DayGroup<Expense>; now: number 
   );
 }
 
-function ExpenseRow({ expense, separated }: { expense: Expense; separated: boolean }) {
-  const { palette } = useTheme();
-  const { categories, description, amount } = expense;
-  return (
-    <View
-      accessible
-      style={[
-        styles.row,
-        separated && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: palette.outline },
-      ]}
-    >
-      <View style={styles.texts}>
-        {description !== '' && (
-          <AppText variant="bodyStrong" numberOfLines={2}>{description}</AppText>
-        )}
-        <View style={styles.pills}>
-          {categories.map(({ id, name }) => <CategoryPill key={id} name={name} />)}
-        </View>
-      </View>
-      <AppText variant="heading">{formatColones(amount)}</AppText>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   section: { gap: spacing.sm },
   header: {
     flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: spacing.xs,
   },
   card: { paddingVertical: spacing.xs },
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.md },
-  texts: { flex: 1, gap: spacing.xs },
-  pills: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
 });

@@ -1,6 +1,8 @@
 import { createNodeDatabase } from '../../testing/nodeDatabase';
 import { INITIAL_CATEGORIES, migrateDatabase } from '../db/migrations';
-import { deleteExpense, insertExpense, listExpensesBetween } from './expenseRepository';
+import {
+  deleteExpense, getExpense, insertExpense, listExpensesBetween, updateExpense,
+} from './expenseRepository';
 
 const [food, shopping] = INITIAL_CATEGORIES.map(({ id, name }) => ({ id, name }));
 const expense = (dateMillis: number, amount = 7200, categoryIds: string[] = [food.id]) => ({
@@ -70,6 +72,41 @@ describe('expenseRepository', () => {
     expect(found.map(({ id }) => id)).toEqual([kept]);
     expect(await count('expense_categories')).toBe(1);
     expect(await count('categories')).toBe(INITIAL_CATEGORIES.length);
+  });
+
+  it('busca un gasto por id', async () => {
+    const id = await insertExpense(db, expense(1000));
+    await insertExpense(db, expense(2000));
+    expect(await getExpense(db, id)).toMatchObject({ id, dateMillis: 1000, categories: [food] });
+    expect(await getExpense(db, 'nada')).toBeNull();
+  });
+
+  it('actualiza valores y categorías sin tocar otros gastos', async () => {
+    const other = await insertExpense(db, expense(1000));
+    const id = await insertExpense(db, expense(1000, 500, [food.id, shopping.id]));
+    await updateExpense(db, id, {
+      amount: 900, categoryIds: [shopping.id], description: 'té', dateMillis: 3000,
+    });
+    expect(await getExpense(db, id)).toEqual({
+      id, amount: 900, description: 'té', dateMillis: 3000, categories: [shopping],
+    });
+    expect(await getExpense(db, other)).toMatchObject({ amount: 7200, categories: [food] });
+    expect(await count('expenses')).toBe(2);
+    expect(await count('expense_categories')).toBe(2);
+  });
+
+  it('deja el gasto como estaba si la actualización falla', async () => {
+    const id = await insertExpense(db, expense(1000));
+    const before = await getExpense(db, id);
+    await expect(updateExpense(db, id, expense(5, 0))).rejects.toThrow();
+    await expect(updateExpense(db, id, expense(5, 100, ['nada']))).rejects.toThrow();
+    await expect(updateExpense(db, id, expense(5, 100, []))).rejects.toThrow('categoría');
+    expect(await getExpense(db, id)).toEqual(before);
+  });
+
+  it('no crea un gasto al actualizar uno que no existe', async () => {
+    await expect(updateExpense(db, 'nada', expense(1))).rejects.toThrow();
+    expect(await count('expenses')).toBe(0);
   });
 
   it.each([0, -500, 12.5])('la base rechaza el monto %p', async (amount) => {
