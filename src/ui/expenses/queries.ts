@@ -1,0 +1,50 @@
+import { useSQLiteContext } from 'expo-sqlite';
+import { useCallback, useEffect, useState } from 'react';
+
+import { listCategories } from '../../data/categories/categoryRepository';
+import type { Database } from '../../data/db/database';
+import { listExpensesBetween } from '../../data/expenses/expenseRepository';
+import { monthRange } from '../../domain/dates/dates';
+import { useExpenses } from './ExpensesProvider';
+
+type QueryState<T> =
+  | { status: 'loading' }
+  | { status: 'error'; retry: () => void }
+  | { status: 'ready'; data: T };
+
+function useQuery<T>(load: (db: Database) => Promise<T>): QueryState<T> {
+  const db = useSQLiteContext();
+  const [attempt, setAttempt] = useState(0);
+  const [state, setState] = useState<{ data?: T; failed: boolean }>({ failed: false });
+
+  useEffect(() => {
+    let active = true;
+    load(db).then(
+      (data) => { if (active) setState({ data, failed: false }); },
+      () => { if (active) setState({ failed: true }); },
+    );
+    return () => { active = false; };
+  }, [db, load, attempt]);
+
+  if (state.failed) return { status: 'error', retry: () => setAttempt((current) => current + 1) };
+  if (state.data === undefined) return { status: 'loading' };
+  return { status: 'ready', data: state.data };
+}
+
+export function useCategories() {
+  return useQuery(listCategories);
+}
+
+/** Los datos traen su propio mes para no mezclarlos con otro al cambiar de mes. */
+export function useMonthExpenses() {
+  const { month, revision } = useExpenses();
+  const load = useCallback(
+    async (db: Database) => {
+      const { start, end } = monthRange(month);
+      return { month, expenses: await listExpensesBetween(db, start, end) };
+    },
+    // `revision` fuerza una nueva lectura tras guardar o eliminar.
+    [month, revision],
+  );
+  return useQuery(load);
+}

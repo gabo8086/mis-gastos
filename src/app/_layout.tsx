@@ -1,0 +1,62 @@
+import { Stack, type ErrorBoundaryProps } from 'expo-router';
+import { SQLiteProvider } from 'expo-sqlite';
+import { StatusBar } from 'expo-status-bar';
+import { StyleSheet, View } from 'react-native';
+
+import { DATABASE_NAME } from '../data/db/database';
+import { migrateDatabase } from '../data/db/migrations';
+import { SnackbarProvider } from '../ui/components/Snackbar';
+import { StateMessage } from '../ui/components/StateMessage';
+import { ExpensesProvider } from '../ui/expenses/ExpensesProvider';
+import { ThemeProvider, useTheme } from '../ui/theme/ThemeProvider';
+
+export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
+  return (
+    <ThemeProvider>
+      <View style={styles.error}>
+        <StateMessage
+          icon="🛠️"
+          title="La app no pudo continuar"
+          body="Tus gastos guardados no se borraron. Intenta de nuevo; si sigue igual, cierra la app y vuelve a abrirla."
+          action={{ label: 'Intentar de nuevo', onPress: retry }}
+        />
+      </View>
+    </ThemeProvider>
+  );
+}
+
+function RootNavigator() {
+  const { variant, palette } = useTheme();
+  return (
+    <>
+      <StatusBar style={variant === 'dark' ? 'light' : 'dark'} />
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: palette.background },
+        }}
+      >
+        <Stack.Screen name="index" />
+        <Stack.Screen name="add-expense" options={{ animation: 'slide_from_bottom' }} />
+      </Stack>
+    </>
+  );
+}
+
+export default function RootLayout() {
+  return (
+    <ThemeProvider>
+      <SQLiteProvider databaseName={DATABASE_NAME} onInit={migrateDatabase}>
+        <ExpensesProvider>
+          <SnackbarProvider>
+            <RootNavigator />
+          </SnackbarProvider>
+        </ExpensesProvider>
+      </SQLiteProvider>
+    </ThemeProvider>
+  );
+}
+
+const styles = StyleSheet.create({
+  error: { flex: 1, justifyContent: 'center' },
+});
