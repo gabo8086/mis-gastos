@@ -1,6 +1,7 @@
 import { useSQLiteContext } from 'expo-sqlite';
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
 
+import { insertCategory } from '../../data/categories/categoryRepository';
 import { deleteExpense, insertExpense } from '../../data/expenses/expenseRepository';
 import { monthOf, type Month } from '../../domain/dates/dates';
 import type { NewExpense } from '../../domain/expenses/expense';
@@ -14,6 +15,10 @@ interface ExpensesContextValue {
   /** Guarda el gasto, muestra su mes y devuelve su id. */
   addExpense: (expense: NewExpense) => Promise<string>;
   removeExpense: (id: string) => Promise<void>;
+  /** Cambia cada vez que se crea una categoría. */
+  categoriesRevision: number;
+  /** Guarda la categoría y devuelve su id. */
+  addCategory: (name: string) => Promise<string>;
 }
 
 const ExpensesContext = createContext<ExpensesContextValue | null>(null);
@@ -22,6 +27,7 @@ export function ExpensesProvider({ children }: { children: ReactNode }) {
   const db = useSQLiteContext();
   const [month, setMonth] = useState(() => monthOf(Date.now()));
   const [revision, setRevision] = useState(0);
+  const [categoriesRevision, setCategoriesRevision] = useState(0);
 
   const addExpense = useCallback(async (expense: NewExpense) => {
     const id = await insertExpense(db, expense);
@@ -35,9 +41,17 @@ export function ExpensesProvider({ children }: { children: ReactNode }) {
     setRevision((current) => current + 1);
   }, [db]);
 
+  const addCategory = useCallback(async (name: string) => {
+    const id = await insertCategory(db, name);
+    setCategoriesRevision((current) => current + 1);
+    return id;
+  }, [db]);
+
   const value = useMemo(
-    () => ({ month, setMonth, revision, addExpense, removeExpense }),
-    [month, revision, addExpense, removeExpense],
+    () => ({
+      month, setMonth, revision, addExpense, removeExpense, categoriesRevision, addCategory,
+    }),
+    [month, revision, addExpense, removeExpense, categoriesRevision, addCategory],
   );
   return <ExpensesContext.Provider value={value}>{children}</ExpensesContext.Provider>;
 }

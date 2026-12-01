@@ -1,17 +1,17 @@
 import { StyleSheet, View } from 'react-native';
 
 import { formatDay } from '../../domain/dates/dates';
-import type { ExpenseWithCategory } from '../../domain/expenses/expense';
+import type { Expense } from '../../domain/expenses/expense';
 import type { DayGroup } from '../../domain/expenses/summary';
 import { formatColones } from '../../domain/money/formatColones';
 import { capitalizeFirst } from '../../domain/text/capitalizeFirst';
 import { AppText } from '../components/AppText';
 import { Card } from '../components/Card';
-import { CategoryBadge } from '../components/CategoryBadge';
+import { CategoryPill } from '../components/CategoryPill';
 import { useTheme } from '../theme/ThemeProvider';
 import { spacing } from '../theme/tokens';
 
-export function DayCard({ group, now }: { group: DayGroup<ExpenseWithCategory>; now: number }) {
+export function DayCard({ group, now }: { group: DayGroup<Expense>; now: number }) {
   return (
     <View style={styles.section}>
       <View style={styles.header}>
@@ -27,9 +27,9 @@ export function DayCard({ group, now }: { group: DayGroup<ExpenseWithCategory>; 
   );
 }
 
-function ExpenseRow({ expense, separated }: { expense: ExpenseWithCategory; separated: boolean }) {
+function ExpenseRow({ expense, separated }: { expense: Expense; separated: boolean }) {
   const { palette } = useTheme();
-  const { category, description, amount } = expense;
+  const { categories, description, amount } = expense;
   return (
     <View
       accessible
@@ -38,12 +38,13 @@ function ExpenseRow({ expense, separated }: { expense: ExpenseWithCategory; sepa
         separated && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: palette.outline },
       ]}
     >
-      <CategoryBadge icon={category.icon} />
       <View style={styles.texts}>
-        <AppText variant="bodyStrong" numberOfLines={1}>{description || category.name}</AppText>
         {description !== '' && (
-          <AppText variant="caption" color="onSurfaceVariant">{category.name}</AppText>
+          <AppText variant="bodyStrong" numberOfLines={2}>{description}</AppText>
         )}
+        <View style={styles.pills}>
+          {categories.map(({ id, name }) => <CategoryPill key={id} name={name} />)}
+        </View>
       </View>
       <AppText variant="heading">{formatColones(amount)}</AppText>
     </View>
@@ -57,5 +58,6 @@ const styles = StyleSheet.create({
   },
   card: { paddingVertical: spacing.xs },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.md },
-  texts: { flex: 1 },
+  texts: { flex: 1, gap: spacing.xs },
+  pills: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
 });

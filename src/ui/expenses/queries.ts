@@ -31,8 +31,18 @@ function useQuery<T>(load: (db: Database) => Promise<T>): QueryState<T> {
   return { status: 'ready', data: state.data };
 }
 
+/**
+ * El orden por uso se lee al abrir la pantalla y no cambia al guardar un gasto,
+ * para que las categorías no se muevan mientras se usan.
+ */
 export function useCategories() {
-  return useQuery(listCategories);
+  const { categoriesRevision } = useExpenses();
+  const load = useCallback(
+    (db: Database) => listCategories(db),
+    // `categoriesRevision` fuerza una nueva lectura tras crear una categoría.
+    [categoriesRevision],
+  );
+  return useQuery(load);
 }
 
 /** Los datos traen su propio mes para no mezclarlos con otro al cambiar de mes. */

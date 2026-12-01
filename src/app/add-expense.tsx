@@ -5,6 +5,8 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { formatCategoryNames, type Category } from '../domain/categories/category';
+import { toggleCategory } from '../domain/categories/selection';
 import { startOfDay } from '../domain/dates/dates';
 import {
   hasUnsavedInput, MAX_DESCRIPTION_LENGTH, toNewExpense, validateExpenseForm, type ExpenseForm,
@@ -20,6 +22,7 @@ import { AmountKeypad } from '../ui/expenses/AmountKeypad';
 import { CategoryPicker } from '../ui/expenses/CategoryPicker';
 import { DayPicker } from '../ui/expenses/DayPicker';
 import { useExpenses } from '../ui/expenses/ExpensesProvider';
+import { NewCategoryDialog } from '../ui/expenses/NewCategoryDialog';
 import { useCategories } from '../ui/expenses/queries';
 import { useTheme } from '../ui/theme/ThemeProvider';
 import { MIN_TOUCH, radius, spacing } from '../ui/theme/tokens';
@@ -28,16 +31,17 @@ export default function AddExpenseScreen() {
   const router = useRouter();
   const { palette } = useTheme();
   const showSnackbar = useSnackbar();
-  const { addExpense, removeExpense } = useExpenses();
+  const { addExpense, removeExpense, addCategory } = useExpenses();
   const categories = useCategories();
 
   const [openedAt] = useState(() => Date.now());
   const [form, setForm] = useState<ExpenseForm>({
-    amount: 0, categoryId: null, day: startOfDay(openedAt), description: '',
+    amount: 0, categoryIds: [], day: startOfDay(openedAt), description: '',
   });
   const [limitReached, setLimitReached] = useState(false);
   const [showErrors, setShowErrors] = useState(false);
   const [editingNote, setEditingNote] = useState(false);
+  const [creatingCategory, setCreatingCategory] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
   const [saving, setSaving] = useState(false);
   const [finished, setFinished] = useState(false);
@@ -73,6 +77,14 @@ export default function AddExpenseScreen() {
     setLimitReached(false);
   };
 
+  const toggle = (id: string) =>
+    setForm((current) => ({ ...current, categoryIds: toggleCategory(current.categoryIds, id) }));
+
+  const createCategory = async (name: string) => {
+    const id = await addCategory(name);
+    toggle(id);
+  };
+
   const undo = async (id: string) => {
     try {
       await removeExpense(id);
@@ -95,9 +107,9 @@ export default function AddExpenseScreen() {
     setSaveFailed(false);
     try {
       const id = await addExpense(expense);
-      const name = categories.data.find((category) => category.id === expense.categoryId)?.name;
+      const names = formatCategoryNames(selectedCategories(categories.data, expense.categoryIds));
       showSnackbar({
-        text: `Guardado: ${formatColones(expense.amount)} en ${name}`,
+        text: `Guardado: ${formatColones(expense.amount)} en ${names}`,
         action: { label: 'Deshacer', onPress: () => undo(id) },
       });
       setFinished(true);
@@ -140,9 +152,10 @@ export default function AddExpenseScreen() {
           {categories.status === 'ready' && (
             <CategoryPicker
               categories={categories.data}
-              selectedId={form.categoryId}
-              message={errors.category}
-              onSelect={(categoryId) => update({ categoryId })}
+              selectedIds={form.categoryIds}
+              message={errors.categories}
+              onToggle={toggle}
+              onCreate={() => setCreatingCategory(true)}
             />
           )}
           {categories.status === 'error' && (
@@ -206,8 +219,20 @@ export default function AddExpenseScreen() {
           </PressableScale>
         </View>
       </KeyboardAvoidingView>
+
+      {creatingCategory && categories.status === 'ready' && (
+        <NewCategoryDialog
+          existing={categories.data}
+          onCreate={createCategory}
+          onClose={() => setCreatingCategory(false)}
+        />
+      )}
     </SafeAreaView>
   );
+}
+
+function selectedCategories(categories: readonly Category[], ids: readonly string[]): Category[] {
+  return ids.flatMap((id) => categories.find((category) => category.id === id) ?? []);
 }
 
 const styles = StyleSheet.create({

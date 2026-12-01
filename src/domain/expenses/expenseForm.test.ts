@@ -3,7 +3,7 @@ import { hasUnsavedInput, toNewExpense, validateExpenseForm, type ExpenseForm } 
 const now = new Date(2026, 11, 1, 10, 30).getTime();
 const today = new Date(2026, 11, 1).getTime();
 const form = (changes: Partial<ExpenseForm> = {}): ExpenseForm => ({
-  amount: 7200, categoryId: 'sinpe', day: today, description: '', ...changes,
+  amount: 7200, categoryIds: ['sinpe'], day: today, description: '', ...changes,
 });
 
 describe('validateExpenseForm', () => {
@@ -12,15 +12,15 @@ describe('validateExpenseForm', () => {
   });
 
   it('indica todo lo que falta a la vez', () => {
-    expect(validateExpenseForm(form({ amount: 0, categoryId: null }))).toEqual({
+    expect(validateExpenseForm(form({ amount: 0, categoryIds: [] }))).toEqual({
       amount: 'Escribe cuánto gastaste',
-      category: 'Elige una categoría',
+      categories: 'Elige al menos una categoría',
     });
   });
 });
 
 describe('hasUnsavedInput', () => {
-  it('ignora la categoría y los espacios', () => {
+  it('ignora las categorías y los espacios', () => {
     expect(hasUnsavedInput(form({ amount: 0, description: '   ' }))).toBe(false);
   });
 
@@ -33,11 +33,16 @@ describe('hasUnsavedInput', () => {
 describe('toNewExpense', () => {
   it('recorta la nota y usa la hora actual para hoy', () => {
     expect(toNewExpense(form({ description: '  café  ' }), now)).toEqual({
-      amount: 7200, categoryId: 'sinpe', description: 'café', dateMillis: now,
+      amount: 7200, categoryIds: ['sinpe'], description: 'café', dateMillis: now,
     });
   });
 
-  it.each([{ amount: 0 }, { amount: 12.5 }, { categoryId: null }])('rechaza %p', (changes) => {
+  it('guarda varias categorías sin repetir', () => {
+    expect(toNewExpense(form({ categoryIds: ['ocio', 'comida', 'ocio'] }), now)?.categoryIds)
+      .toEqual(['ocio', 'comida']);
+  });
+
+  it.each([{ amount: 0 }, { amount: 12.5 }, { categoryIds: [] }])('rechaza %p', (changes) => {
     expect(toNewExpense(form(changes), now)).toBeNull();
   });
 });
