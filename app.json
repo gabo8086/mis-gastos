@@ -30,6 +30,7 @@
       "expo-status-bar",
       "./plugins/withMinimalReleasePermissions",
       "./plugins/withQuickExpenseWidget",
+      "./plugins/withQuickExpenseShortcut",
       "./plugins/withShortNativePaths",
       "expo-sqlite",
       "@react-native-community/datetimepicker"

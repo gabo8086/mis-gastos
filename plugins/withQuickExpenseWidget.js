@@ -1,6 +1,6 @@
-const fs = require('fs');
-const path = require('path');
-const { AndroidConfig, withAndroidManifest, withDangerousMod } = require('expo/config-plugins');
+const { AndroidConfig, withAndroidManifest } = require('expo/config-plugins');
+
+const withMainSourceFiles = require('./withMainSourceFiles');
 
 // Widget de la pantalla de inicio: un botón que abre la pantalla de gasto rápido.
 // No lee ni muestra datos, por eso no necesita permisos ni tareas en segundo plano.
@@ -37,24 +37,24 @@ public class ${CLASS_NAME} extends AppWidgetProvider {
 }
 
 const RESOURCES = {
-  [`values/${RESOURCE}.xml`]: `<?xml version="1.0" encoding="utf-8"?>
+  [`res/values/${RESOURCE}.xml`]: `<?xml version="1.0" encoding="utf-8"?>
 <resources>
   <string name="${RESOURCE}_label">Gasto rápido</string>
   <string name="${RESOURCE}_description">Registra un gasto escribiendo solo el monto</string>
 </resources>
 `,
-  [`drawable/${RESOURCE}_background.xml`]: `<?xml version="1.0" encoding="utf-8"?>
+  [`res/drawable/${RESOURCE}_background.xml`]: `<?xml version="1.0" encoding="utf-8"?>
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
   <gradient android:angle="315" android:startColor="#1B5E20" android:endColor="#43803A" />
   <corners android:radius="24dp" />
 </shape>
 `,
-  [`drawable/${RESOURCE}_badge.xml`]: `<?xml version="1.0" encoding="utf-8"?>
+  [`res/drawable/${RESOURCE}_badge.xml`]: `<?xml version="1.0" encoding="utf-8"?>
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
   <solid android:color="#FFE0B2" />
 </shape>
 `,
-  [`layout/${RESOURCE}.xml`]: `<?xml version="1.0" encoding="utf-8"?>
+  [`res/layout/${RESOURCE}.xml`]: `<?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/${RESOURCE}"
     android:layout_width="match_parent"
@@ -88,7 +88,7 @@ const RESOURCES = {
       android:textStyle="bold" />
 </LinearLayout>
 `,
-  [`xml/${RESOURCE}_info.xml`]: `<?xml version="1.0" encoding="utf-8"?>
+  [`res/xml/${RESOURCE}_info.xml`]: `<?xml version="1.0" encoding="utf-8"?>
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:description="@string/${RESOURCE}_description"
     android:initialLayout="@layout/${RESOURCE}"
@@ -134,28 +134,9 @@ function withReceiver(config) {
   });
 }
 
-function withFiles(config) {
-  return withDangerousMod(config, [
-    'android',
-    (modConfig) => {
-      const packageName = modConfig.android.package;
-      const main = path.join(modConfig.modRequest.platformProjectRoot, 'app', 'src', 'main');
-      const write = (file, content) => {
-        fs.mkdirSync(path.dirname(file), { recursive: true });
-        fs.writeFileSync(file, content);
-      };
-      for (const [file, content] of Object.entries(RESOURCES)) {
-        write(path.join(main, 'res', file), content);
-      }
-      write(
-        path.join(main, 'java', ...packageName.split('.'), `${CLASS_NAME}.java`),
-        providerSource(packageName, modConfig.scheme),
-      );
-      return modConfig;
-    },
-  ]);
-}
-
 module.exports = function withQuickExpenseWidget(config) {
-  return withFiles(withReceiver(config));
+  return withMainSourceFiles(withReceiver(config), ({ packageName, javaDirectory, scheme }) => ({
+    ...RESOURCES,
+    [`${javaDirectory}/${CLASS_NAME}.java`]: providerSource(packageName, scheme),
+  }));
 };
