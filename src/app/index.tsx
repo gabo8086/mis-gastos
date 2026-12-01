@@ -6,6 +6,7 @@ import { isSameMonth, monthOf } from '../domain/dates/dates';
 import { groupByDay, summarizeMonth } from '../domain/expenses/summary';
 import { AppText } from '../ui/components/AppText';
 import { PressableScale } from '../ui/components/PressableScale';
+import { SnackbarHost } from '../ui/components/Snackbar';
 import { StateMessage } from '../ui/components/StateMessage';
 import { useMonthExpenses } from '../ui/expenses/queries';
 import { DayCard } from '../ui/home/DayCard';
@@ -40,6 +41,7 @@ export default function HomeScreen() {
         ) : (
           <MonthContent data={query.status === 'ready' ? query.data : null} />
         )}
+        <SnackbarHost />
       </View>
 
       <View style={styles.footer}>
