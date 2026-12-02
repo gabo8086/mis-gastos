@@ -3,8 +3,9 @@ import { StyleSheet, View } from 'react-native';
 
 import type { Backup } from '../../domain/backup/backup';
 import {
-  countCategories, countExpenses, describeAdditions, describeExpenses, shortDate, summarizeBackup,
+  describeAdditions, describeExpenses, shortDate, summarizeBackup,
 } from '../../domain/backup/importPlan';
+import { categoriesLabel, expensesLabel } from '../../domain/text/counts';
 import { AppText } from '../components/AppText';
 import { Dialog, DialogButton } from '../components/Dialog';
 import { PressableScale } from '../components/PressableScale';
@@ -60,7 +61,7 @@ export function ImportDialog({
   const combine = () => run(onCombine, `Listo: se agregaron ${additions}.`);
 
   const replace = () =>
-    run(onReplace, `Listo: ahora tienes ${countExpenses(summary.expenseCount)} del respaldo.`);
+    run(onReplace, `Listo: ahora tienes ${expensesLabel(summary.expenseCount)} del respaldo.`);
 
   const errorText = error && (
     <AppText variant="label" color="error" accessibilityLiveRegion="assertive">⚠ {error}</AppText>
@@ -71,7 +72,7 @@ export function ImportDialog({
     return (
       <Dialog title="Confirma otra vez" onClose={onClose}>
         <AppText>
-          Se borrarán tus {countExpenses(localExpenseCount)} y tus categorías actuales, y quedará solo
+          Se borrarán tus {expensesLabel(localExpenseCount)} y tus categorías actuales, y quedará solo
           lo del respaldo. Esta acción no se puede deshacer.
         </AppText>
         {errorText}
@@ -94,7 +95,7 @@ export function ImportDialog({
     combineDetail = `Se agregarán ${additions}.`;
     const skipped = plan.skippedExpenses;
     if (skipped > 0) {
-      combineDetail += ` ${countExpenses(skipped)} ya ${skipped === 1 ? 'estaba' : 'estaban'}.`;
+      combineDetail += ` ${expensesLabel(skipped)} ya ${skipped === 1 ? 'estaba' : 'estaban'}.`;
     }
   }
 
@@ -103,7 +104,7 @@ export function ImportDialog({
       <View>
         <AppText variant="bodyStrong">{describeExpenses(summary, now)}</AppText>
         <AppText variant="caption" color="onSurfaceVariant">
-          {countCategories(summary.categoryCount)} · creado el{' '}
+          {categoriesLabel(summary.categoryCount)} · creado el{' '}
           {shortDate(Date.parse(backup.exportedAt), true)}
         </AppText>
       </View>
@@ -138,7 +139,7 @@ export function ImportDialog({
         <AppText variant="label" color="error">Reemplazar todo</AppText>
         <AppText variant="caption" color="onSurfaceVariant">
           {localExpenseCount > 0
-            ? `Borra tus ${countExpenses(localExpenseCount)} y deja solo los del respaldo`
+            ? `Borra tus ${expensesLabel(localExpenseCount)} y deja solo los del respaldo`
             : 'Deja las categorías y gastos del respaldo'}
         </AppText>
       </PressableScale>
