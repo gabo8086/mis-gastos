@@ -2,12 +2,17 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
 
 import {
+  combineBackup, readBackupData, readLocalData, replaceWithBackup, type BackupData,
+} from '../../data/backup/backupRepository';
+import {
   deleteCategory, insertCategory, renameCategory,
 } from '../../data/categories/categoryRepository';
 import { deleteExpense, insertExpense, updateExpense } from '../../data/expenses/expenseRepository';
 import {
   loadQuickCategoryId, saveQuickCategoryId,
 } from '../../data/preferences/quickCategoryPreference';
+import type { Backup } from '../../domain/backup/backup';
+import { planCombine, type CombinePlan } from '../../domain/backup/importPlan';
 import { monthOf, type Month } from '../../domain/dates/dates';
 import type { NewExpense } from '../../domain/expenses/expense';
 
@@ -31,6 +36,18 @@ interface ExpensesContextValue {
   removeCategory: (id: string, moveToId: string | null) => Promise<void>;
   /** Cambia la categoría con la que se guarda el gasto rápido. */
   setQuickCategory: (id: string) => Promise<void>;
+  /** Todos los gastos y categorías, para exportarlos. */
+  readBackup: () => Promise<BackupData>;
+  /** Qué agregaría combinar el respaldo, sin cambiar nada todavía. */
+  previewImport: (backup: Backup) => Promise<ImportPreview>;
+  combineImport: (plan: CombinePlan) => Promise<void>;
+  replaceImport: (backup: Backup) => Promise<void>;
+}
+
+export interface ImportPreview {
+  plan: CombinePlan;
+  /** Gastos que hay ahora en el teléfono. */
+  localExpenseCount: number;
 }
 
 const ExpensesContext = createContext<ExpensesContextValue | null>(null);
@@ -89,14 +106,33 @@ export function ExpensesProvider({ children }: { children: ReactNode }) {
     setCategoriesRevision((current) => current + 1);
   }, []);
 
+  const readBackup = useCallback(() => readBackupData(db), [db]);
+
+  const previewImport = useCallback(async (backup: Backup) => {
+    const local = await readLocalData(db);
+    return { plan: planCombine(local, backup), localExpenseCount: local.expenseIds.size };
+  }, [db]);
+
+  const combineImport = useCallback(async (plan: CombinePlan) => {
+    await combineBackup(db, plan);
+    categoriesChanged();
+  }, [db, categoriesChanged]);
+
+  const replaceImport = useCallback(async (backup: Backup) => {
+    await replaceWithBackup(db, backup);
+    categoriesChanged();
+  }, [db, categoriesChanged]);
+
   const value = useMemo(
     () => ({
       month, setMonth, revision, addExpense, editExpense, removeExpense,
       categoriesRevision, addCategory, editCategory, removeCategory, setQuickCategory,
+      readBackup, previewImport, combineImport, replaceImport,
     }),
     [
       month, revision, addExpense, editExpense, removeExpense,
       categoriesRevision, addCategory, editCategory, removeCategory, setQuickCategory,
+      readBackup, previewImport, combineImport, replaceImport,
     ],
   );
   return <ExpensesContext.Provider value={value}>{children}</ExpensesContext.Provider>;

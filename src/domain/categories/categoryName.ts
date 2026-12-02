@@ -13,6 +13,11 @@ function comparable(name: string): string {
   return clean(name).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 }
 
+/** Dos nombres que solo difieren en may\u00fasculas, tildes o espacios son el mismo. */
+export function isSameCategoryName(a: string, b: string): boolean {
+  return comparable(a) === comparable(b);
+}
+
 /** Para renombrar, `existing` no debe incluir la propia categoría. */
 export function checkCategoryName(input: string, existing: readonly Category[]): CategoryNameCheck {
   const name = clean(input);
