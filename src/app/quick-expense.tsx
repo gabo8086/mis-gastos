@@ -18,7 +18,7 @@ import { useQuickCategory } from '../ui/expenses/queries';
 import { useTheme } from '../ui/theme/ThemeProvider';
 import { radius, spacing } from '../ui/theme/tokens';
 
-/** Se abre desde el widget: pide solo el monto y vuelve a donde estaba el usuario. */
+/** Se abre desde el widget o el atajo del ícono: pide solo el monto y sale de la app. */
 export default function QuickExpenseScreen() {
   const router = useRouter();
   const { palette } = useTheme();
