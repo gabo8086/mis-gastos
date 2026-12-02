@@ -15,7 +15,7 @@
       "versionCode": 3,
       "allowBackup": false,
       "adaptiveIcon": {
-        "backgroundColor": "#1B5E20",
+        "backgroundColor": "#000000",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
@@ -34,7 +34,15 @@
       "./plugins/withShortNativePaths",
       "./plugins/withReleaseSigning",
       "expo-sqlite",
-      "@react-native-community/datetimepicker"
+      "@react-native-community/datetimepicker",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/android-icon-foreground.png",
+          "backgroundColor": "#000000",
+          "imageWidth": 240
+        }
+      ]
     ]
   }
 }
