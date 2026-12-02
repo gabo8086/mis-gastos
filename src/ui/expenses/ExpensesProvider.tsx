@@ -5,6 +5,9 @@ import {
   deleteCategory, insertCategory, renameCategory,
 } from '../../data/categories/categoryRepository';
 import { deleteExpense, insertExpense, updateExpense } from '../../data/expenses/expenseRepository';
+import {
+  loadQuickCategoryId, saveQuickCategoryId,
+} from '../../data/preferences/quickCategoryPreference';
 import { monthOf, type Month } from '../../domain/dates/dates';
 import type { NewExpense } from '../../domain/expenses/expense';
 
@@ -26,6 +29,8 @@ interface ExpensesContextValue {
   editCategory: (id: string, name: string) => Promise<void>;
   /** Elimina la categoría y pasa sus gastos a `moveToId`, si tiene. */
   removeCategory: (id: string, moveToId: string | null) => Promise<void>;
+  /** Cambia la categoría con la que se guarda el gasto rápido. */
+  setQuickCategory: (id: string) => Promise<void>;
 }
 
 const ExpensesContext = createContext<ExpensesContextValue | null>(null);
@@ -72,17 +77,26 @@ export function ExpensesProvider({ children }: { children: ReactNode }) {
 
   const removeCategory = useCallback(async (id: string, moveToId: string | null) => {
     await deleteCategory(db, id, moveToId);
+    if (moveToId !== null && (await loadQuickCategoryId()) === id) {
+      // Si no se puede guardar, el gasto rápido usa la categoría más usada.
+      await saveQuickCategoryId(moveToId).catch(() => undefined);
+    }
     categoriesChanged();
   }, [db, categoriesChanged]);
+
+  const setQuickCategory = useCallback(async (id: string) => {
+    await saveQuickCategoryId(id);
+    setCategoriesRevision((current) => current + 1);
+  }, []);
 
   const value = useMemo(
     () => ({
       month, setMonth, revision, addExpense, editExpense, removeExpense,
-      categoriesRevision, addCategory, editCategory, removeCategory,
+      categoriesRevision, addCategory, editCategory, removeCategory, setQuickCategory,
     }),
     [
       month, revision, addExpense, editExpense, removeExpense,
-      categoriesRevision, addCategory, editCategory, removeCategory,
+      categoriesRevision, addCategory, editCategory, removeCategory, setQuickCategory,
     ],
   );
   return <ExpensesContext.Provider value={value}>{children}</ExpensesContext.Provider>;

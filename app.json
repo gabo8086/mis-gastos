@@ -29,6 +29,7 @@
       "expo-router",
       "expo-status-bar",
       "./plugins/withMinimalReleasePermissions",
+      "./plugins/withQuickExpenseWidget",
       "expo-sqlite",
       "@react-native-community/datetimepicker"
     ]

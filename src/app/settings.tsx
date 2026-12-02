@@ -6,6 +6,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import type { ThemeVariant } from '../domain/theme/themeVariant';
 import { AppText } from '../ui/components/AppText';
 import { IconButton } from '../ui/components/IconButton';
+import { useExpenses } from '../ui/expenses/ExpensesProvider';
+import { useCategories, useQuickCategory } from '../ui/expenses/queries';
+import { QuickCategoryDialog } from '../ui/settings/QuickCategoryDialog';
 import { SettingsLink } from '../ui/settings/SettingsLink';
 import { ThemePicker } from '../ui/settings/ThemePicker';
 import { useTheme } from '../ui/theme/ThemeProvider';
@@ -15,6 +18,11 @@ export default function SettingsScreen() {
   const router = useRouter();
   const { variant, setVariant } = useTheme();
   const [saveFailed, setSaveFailed] = useState(false);
+  const { setQuickCategory } = useExpenses();
+  const categories = useCategories();
+  const quickCategory = useQuickCategory();
+  const [choosingQuick, setChoosingQuick] = useState(false);
+  const quickName = quickCategory.status === 'ready' ? quickCategory.data?.name : undefined;
 
   const select = async (next: ThemeVariant) => {
     try {
@@ -37,6 +45,11 @@ export default function SettingsScreen() {
           detail="Crear, renombrar o eliminar"
           onPress={() => router.push('/categories')}
         />
+        <SettingsLink
+          title="Gasto rápido"
+          detail={quickName ? `Se guarda en ${quickName}` : 'Elegir categoría'}
+          onPress={() => setChoosingQuick(true)}
+        />
         <View>
           <AppText variant="heading" accessibilityRole="header">Colores</AppText>
           {saveFailed ? (
@@ -51,6 +64,15 @@ export default function SettingsScreen() {
         </View>
         <ThemePicker selected={variant} onSelect={select} />
       </ScrollView>
+
+      {choosingQuick && categories.status === 'ready' && (
+        <QuickCategoryDialog
+          categories={categories.data}
+          selectedId={quickCategory.status === 'ready' ? quickCategory.data?.id : undefined}
+          onSelect={setQuickCategory}
+          onClose={() => setChoosingQuick(false)}
+        />
+      )}
     </SafeAreaView>
   );
 }

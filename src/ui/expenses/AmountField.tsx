@@ -9,7 +9,8 @@ interface AmountFieldProps {
   amount: number;
   active: boolean;
   message?: string;
-  onPress: () => void;
+  /** Sin acción, el campo solo muestra el monto. */
+  onPress?: () => void;
 }
 
 export function AmountField({ amount, active, message, onPress }: AmountFieldProps) {
@@ -18,9 +19,10 @@ export function AmountField({ amount, active, message, onPress }: AmountFieldPro
   return (
     <Pressable
       onPress={onPress}
-      accessibilityRole="button"
+      disabled={!onPress}
+      accessibilityRole={onPress ? 'button' : 'text'}
       accessibilityLabel={`Monto: ${amount} colones`}
-      accessibilityHint="Muestra el teclado para escribir el monto"
+      accessibilityHint={onPress && 'Muestra el teclado para escribir el monto'}
       accessibilityLiveRegion="polite"
       style={[styles.field, { backgroundColor: palette.surface, borderColor, boxShadow: palette.shadow }]}
     >
