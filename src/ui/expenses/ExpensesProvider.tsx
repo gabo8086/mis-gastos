@@ -8,6 +8,7 @@ import {
   deleteCategory, insertCategory, renameCategory,
 } from '../../data/categories/categoryRepository';
 import { deleteExpense, insertExpense, updateExpense } from '../../data/expenses/expenseRepository';
+import { addSinpeExpense as insertSinpeExpense } from '../../data/sinpe/sinpeRepository';
 import {
   loadQuickCategoryId, saveQuickCategoryId,
 } from '../../data/preferences/quickCategoryPreference';
@@ -24,6 +25,8 @@ interface ExpensesContextValue {
   revision: number;
   /** Guarda el gasto, muestra su mes y devuelve su id. */
   addExpense: (expense: NewExpense) => Promise<string>;
+  /** Guarda el gasto de un SINPE detectado y lo marca como agregado. */
+  addSinpeExpense: (receipt: string, expense: NewExpense) => Promise<string>;
   /** Actualiza el gasto y muestra su mes. */
   editExpense: (id: string, expense: NewExpense) => Promise<void>;
   removeExpense: (id: string) => Promise<void>;
@@ -60,6 +63,13 @@ export function ExpensesProvider({ children }: { children: ReactNode }) {
 
   const addExpense = useCallback(async (expense: NewExpense) => {
     const id = await insertExpense(db, expense);
+    setMonth(monthOf(expense.dateMillis));
+    setRevision((current) => current + 1);
+    return id;
+  }, [db]);
+
+  const addSinpeExpense = useCallback(async (receipt: string, expense: NewExpense) => {
+    const id = await insertSinpeExpense(db, receipt, expense);
     setMonth(monthOf(expense.dateMillis));
     setRevision((current) => current + 1);
     return id;
@@ -125,12 +135,12 @@ export function ExpensesProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo(
     () => ({
-      month, setMonth, revision, addExpense, editExpense, removeExpense,
+      month, setMonth, revision, addExpense, addSinpeExpense, editExpense, removeExpense,
       categoriesRevision, addCategory, editCategory, removeCategory, setQuickCategory,
       readBackup, previewImport, combineImport, replaceImport,
     }),
     [
-      month, revision, addExpense, editExpense, removeExpense,
+      month, revision, addExpense, addSinpeExpense, editExpense, removeExpense,
       categoriesRevision, addCategory, editCategory, removeCategory, setQuickCategory,
       readBackup, previewImport, combineImport, replaceImport,
     ],

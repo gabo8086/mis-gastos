@@ -121,3 +121,39 @@ describe('de la versión 1 a la 2', () => {
     ]);
   });
 });
+
+describe('de la versión 2 a la 3', () => {
+  let db: ReturnType<typeof createNodeDatabase>;
+  beforeEach(async () => {
+    db = createNodeDatabase();
+    await migrateDatabase(db, 2);
+    await db.runAsync(
+      'INSERT INTO expenses (id, amount, description, dateMillis) VALUES (?, ?, ?, ?)',
+      ['e1', 7200, 'café', 1000],
+    );
+    await db.runAsync(
+      'INSERT INTO expense_categories (expenseId, categoryId) VALUES (?, ?)',
+      ['e1', food.id],
+    );
+  });
+  afterEach(() => db.close());
+
+  it('conserva los gastos y empieza sin SINPE detectados', async () => {
+    await migrateDatabase(db);
+    expect(await userVersion(db)).toBe(3);
+    expect((await listExpensesBetween(db, 0, 2000)).map(({ id }) => id)).toEqual(['e1']);
+    expect(await db.getAllAsync('SELECT * FROM sinpe_detections', [])).toEqual([]);
+  });
+
+  it('al borrar un gasto, su SINPE queda sin enlace en lugar de impedir el borrado', async () => {
+    await migrateDatabase(db);
+    await db.runAsync(
+      `INSERT INTO sinpe_detections (receipt, amount, recipient, dateMillis, status, expenseId)
+       VALUES ('r1', 7200, 'A B', 1000, 'added', 'e1')`,
+      [],
+    );
+    await db.runAsync("DELETE FROM expenses WHERE id = 'e1'", []);
+    expect(await db.getAllAsync('SELECT receipt, status, expenseId FROM sinpe_detections', []))
+      .toEqual([{ receipt: 'r1', status: 'added', expenseId: null }]);
+  });
+});

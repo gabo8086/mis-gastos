@@ -9,6 +9,7 @@ import { DEFAULT_THEME_VARIANT } from '../domain/theme/themeVariant';
 import { SnackbarProvider } from '../ui/components/Snackbar';
 import { StateMessage } from '../ui/components/StateMessage';
 import { ExpensesProvider } from '../ui/expenses/ExpensesProvider';
+import { SinpeProvider } from '../ui/sinpe/SinpeProvider';
 import { ThemeProvider, useTheme } from '../ui/theme/ThemeProvider';
 
 export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
@@ -46,6 +47,8 @@ function RootNavigator() {
         <Stack.Screen name="settings" />
         <Stack.Screen name="categories" />
         <Stack.Screen name="backup" />
+        <Stack.Screen name="sinpe/index" />
+        <Stack.Screen name="sinpe/[receipt]" options={{ animation: 'slide_from_bottom' }} />
       </Stack>
     </>
   );
@@ -56,9 +59,11 @@ export default function RootLayout() {
     <ThemeProvider>
       <SQLiteProvider databaseName={DATABASE_NAME} onInit={migrateDatabase}>
         <ExpensesProvider>
-          <SnackbarProvider>
-            <RootNavigator />
-          </SnackbarProvider>
+          <SinpeProvider>
+            <SnackbarProvider>
+              <RootNavigator />
+            </SnackbarProvider>
+          </SinpeProvider>
         </ExpensesProvider>
       </SQLiteProvider>
     </ThemeProvider>

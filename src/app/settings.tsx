@@ -7,6 +7,7 @@ import type { ThemeVariant } from '../domain/theme/themeVariant';
 import { AppText } from '../ui/components/AppText';
 import { IconButton } from '../ui/components/IconButton';
 import { useExpenses } from '../ui/expenses/ExpensesProvider';
+import { useSinpe, type SinpeStatus } from '../ui/sinpe/SinpeProvider';
 import { useCategories, useQuickCategory } from '../ui/expenses/queries';
 import { QuickCategoryDialog } from '../ui/settings/QuickCategoryDialog';
 import { SettingsLink } from '../ui/settings/SettingsLink';
@@ -23,6 +24,7 @@ export default function SettingsScreen() {
   const categories = useCategories();
   const quickCategory = useQuickCategory();
   const [choosingQuick, setChoosingQuick] = useState(false);
+  const { status: sinpeStatus } = useSinpe();
   const [widgetAvailable, setWidgetAvailable] = useState(false);
   const [widgetFailed, setWidgetFailed] = useState(false);
   const quickName = quickCategory.status === 'ready' ? quickCategory.data?.name : undefined;
@@ -73,6 +75,11 @@ export default function SettingsScreen() {
           onPress={() => router.push('/backup')}
         />
         <SettingsLink
+          title="SINPE por SMS"
+          detail={SINPE_DETAIL[sinpeStatus]}
+          onPress={() => router.push('/sinpe')}
+        />
+        <SettingsLink
           title="Gasto rápido"
           detail={quickName ? `Se guarda en ${quickName}` : 'Elegir categoría'}
           onPress={() => setChoosingQuick(true)}
@@ -116,6 +123,14 @@ export default function SettingsScreen() {
     </SafeAreaView>
   );
 }
+
+const SINPE_DETAIL: Record<SinpeStatus, string> = {
+  loading: 'Revisando…',
+  unavailable: 'Solo en la app instalada',
+  off: 'Desactivado',
+  'needs-permission': 'Falta el permiso para leer SMS',
+  on: 'Activado',
+};
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },

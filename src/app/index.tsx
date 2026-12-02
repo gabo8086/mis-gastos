@@ -14,6 +14,7 @@ import { EmptyMonth } from '../ui/home/EmptyMonth';
 import { HeroCard } from '../ui/home/HeroCard';
 import { MonthSwitcher } from '../ui/home/MonthSwitcher';
 import { RecentExpenses } from '../ui/home/RecentExpenses';
+import { SinpeBanner } from '../ui/home/SinpeBanner';
 import { TopCategories } from '../ui/home/TopCategories';
 import { useTheme } from '../ui/theme/ThemeProvider';
 import { radius, spacing } from '../ui/theme/tokens';
@@ -76,6 +77,7 @@ function MonthContent({ data }: { data: MonthData | null }) {
 
   return (
     <ScrollView contentContainerStyle={styles.content}>
+      <SinpeBanner />
       <View style={styles.month}>
         <MonthSwitcher />
         {data && (
