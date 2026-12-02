@@ -32,3 +32,14 @@ cd android
 ```
 
 El resultado queda en `android/app/build/outputs/apk/release/app-release.apk`. Las opciones de Gradle reducen el uso de memoria.
+
+Antes de cada APK nuevo, sube `version` y `versionCode` en `app.json`. Así se instala encima del anterior y conserva los datos.
+
+### Firma
+
+El APK de release se firma con una clave que no está en el repositorio. Se lee de `%USERPROFILE%\.mis-gastos\`:
+
+- `mis-gastos.keystore`: la clave.
+- `firma.properties`: `storeFile`, `storePassword`, `keyAlias` y `keyPassword`.
+
+Sin esos archivos la compilación de release falla. Guarda una copia de ambos en un lugar seguro: si se pierden, no se puede actualizar la app sin desinstalarla.

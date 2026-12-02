@@ -3,7 +3,7 @@
     "name": "Mis Gastos",
     "slug": "mis-gastos",
     "scheme": "misgastos",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "platforms": [
       "android"
     ],
@@ -12,7 +12,7 @@
     "userInterfaceStyle": "light",
     "android": {
       "package": "com.gabo8086.misgastos",
-      "versionCode": 1,
+      "versionCode": 2,
       "allowBackup": false,
       "adaptiveIcon": {
         "backgroundColor": "#1B5E20",
@@ -32,6 +32,7 @@
       "./plugins/withQuickExpenseWidget",
       "./plugins/withQuickExpenseShortcut",
       "./plugins/withShortNativePaths",
+      "./plugins/withReleaseSigning",
       "expo-sqlite",
       "@react-native-community/datetimepicker"
     ]
