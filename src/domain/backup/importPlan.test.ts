@@ -1,6 +1,7 @@
+import { categoriesLabel } from '../text/counts';
 import { createBackup, type BackupExpense } from './backup';
 import {
-  countCategories, describeAdditions, describeExpenses, planCombine, summarizeBackup,
+  describeAdditions, describeExpenses, planCombine, summarizeBackup,
 } from './importPlan';
 
 const food = { id: 'cat-comida', name: 'Comida' };
@@ -39,7 +40,7 @@ describe('describeExpenses', () => {
   });
 
   it('separa los miles con espacio', () => {
-    expect(countCategories(1)).toBe('1 categoría');
+    expect(categoriesLabel(1)).toBe('1 categoría');
     const many = Array.from({ length: 1240 }, (_, i) => expense(`g${i}`, now));
     expect(describeExpenses(summarizeBackup(createBackup([food], many, now)), now))
       .toBe('1 240 gastos del 01/12');

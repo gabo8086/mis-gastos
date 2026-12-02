@@ -1,5 +1,6 @@
 import type { Category } from '../categories/category';
 import { isSameCategoryName } from '../categories/categoryName';
+import { categoriesLabel, expensesLabel } from '../text/counts';
 import type { Backup, BackupExpense } from './backup';
 
 export interface BackupSummary {
@@ -22,19 +23,6 @@ export function summarizeBackup({ categories, expenses }: Backup): BackupSummary
   };
 }
 
-function plural(count: number, singular: string, pluralForm: string): string {
-  const grouped = count.toString().replace(/\B(?=(\d{3})+$)/g, ' ');
-  return `${grouped} ${count === 1 ? singular : pluralForm}`;
-}
-
-export function countExpenses(count: number): string {
-  return plural(count, 'gasto', 'gastos');
-}
-
-export function countCategories(count: number): string {
-  return plural(count, 'categoría', 'categorías');
-}
-
 /** "14/10", o "14/10/2026" con el año. */
 export function shortDate(millis: number, withYear: boolean): string {
   const date = new Date(millis);
@@ -50,8 +38,8 @@ export function describeExpenses(summary: BackupSummary, now: number): string {
   const withYear = [firstMillis, lastMillis].some((millis) => new Date(millis).getFullYear() !== year);
   const first = shortDate(firstMillis, withYear);
   const last = shortDate(lastMillis, withYear);
-  if (first === last) return `${countExpenses(expenseCount)} del ${first}`;
-  return `${countExpenses(expenseCount)} del ${first} al ${last}`;
+  if (first === last) return `${expensesLabel(expenseCount)} del ${first}`;
+  return `${expensesLabel(expenseCount)} del ${first} al ${last}`;
 }
 
 export interface LocalData {
@@ -111,7 +99,7 @@ export function planCombine(local: LocalData, backup: Backup): CombinePlan {
 /** "30 gastos y 2 categorías"; vacío si no hay nada que agregar. */
 export function describeAdditions({ expensesToAdd, categoriesToAdd }: CombinePlan): string {
   const parts: string[] = [];
-  if (expensesToAdd.length > 0) parts.push(countExpenses(expensesToAdd.length));
-  if (categoriesToAdd.length > 0) parts.push(countCategories(categoriesToAdd.length));
+  if (expensesToAdd.length > 0) parts.push(expensesLabel(expensesToAdd.length));
+  if (categoriesToAdd.length > 0) parts.push(categoriesLabel(categoriesToAdd.length));
   return parts.join(' y ');
 }

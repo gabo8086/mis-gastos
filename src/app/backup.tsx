@@ -7,7 +7,7 @@ import { pickBackupFile, saveBackupFile } from '../data/backup/backupFiles';
 import {
   backupFileName, createBackup, parseBackup, serializeBackup, type Backup,
 } from '../domain/backup/backup';
-import { countExpenses } from '../domain/backup/importPlan';
+import { expensesLabel } from '../domain/text/counts';
 import { AppText } from '../ui/components/AppText';
 import { IconButton } from '../ui/components/IconButton';
 import { useExpenses, type ImportPreview } from '../ui/expenses/ExpensesProvider';
@@ -51,7 +51,7 @@ export default function BackupScreen() {
         if (savedAs !== null) {
           setNotice({
             kind: 'success',
-            text: `Guardado «${savedAs}» con ${countExpenses(expenses.length)}.`,
+            text: `Guardado «${savedAs}» con ${expensesLabel(expenses.length)}.`,
           });
         }
       } catch {
