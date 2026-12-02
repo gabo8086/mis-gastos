@@ -68,6 +68,11 @@ export default function SettingsScreen() {
           onPress={() => router.push('/categories')}
         />
         <SettingsLink
+          title="Respaldo"
+          detail="Exportar o importar tus gastos"
+          onPress={() => router.push('/backup')}
+        />
+        <SettingsLink
           title="Gasto rápido"
           detail={quickName ? `Se guarda en ${quickName}` : 'Elegir categoría'}
           onPress={() => setChoosingQuick(true)}

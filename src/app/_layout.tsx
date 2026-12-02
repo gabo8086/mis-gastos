@@ -44,6 +44,7 @@ function RootNavigator() {
         <Stack.Screen name="expenses" />
         <Stack.Screen name="settings" />
         <Stack.Screen name="categories" />
+        <Stack.Screen name="backup" />
       </Stack>
     </>
   );
