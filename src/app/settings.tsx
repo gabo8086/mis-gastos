@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -11,6 +11,7 @@ import { useCategories, useQuickCategory } from '../ui/expenses/queries';
 import { QuickCategoryDialog } from '../ui/settings/QuickCategoryDialog';
 import { SettingsLink } from '../ui/settings/SettingsLink';
 import { ThemePicker } from '../ui/settings/ThemePicker';
+import { canAddWidget, requestWidget } from '../ui/settings/homeWidget';
 import { useTheme } from '../ui/theme/ThemeProvider';
 import { spacing } from '../ui/theme/tokens';
 
@@ -22,7 +23,28 @@ export default function SettingsScreen() {
   const categories = useCategories();
   const quickCategory = useQuickCategory();
   const [choosingQuick, setChoosingQuick] = useState(false);
+  const [widgetAvailable, setWidgetAvailable] = useState(false);
+  const [widgetFailed, setWidgetFailed] = useState(false);
   const quickName = quickCategory.status === 'ready' ? quickCategory.data?.name : undefined;
+
+  useEffect(() => {
+    let active = true;
+    canAddWidget().then((available) => {
+      if (active) setWidgetAvailable(available);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const addWidget = async () => {
+    try {
+      await requestWidget();
+      setWidgetFailed(false);
+    } catch {
+      setWidgetFailed(true);
+    }
+  };
 
   const select = async (next: ThemeVariant) => {
     try {
@@ -50,6 +72,19 @@ export default function SettingsScreen() {
           detail={quickName ? `Se guarda en ${quickName}` : 'Elegir categoría'}
           onPress={() => setChoosingQuick(true)}
         />
+        {widgetAvailable && (
+          <SettingsLink
+            title="Agregar widget al inicio"
+            detail="Un botón para registrar un gasto rápido"
+            onPress={addWidget}
+          />
+        )}
+        {widgetFailed && (
+          <AppText variant="label" color="error" accessibilityLiveRegion="assertive">
+            ⚠ No se pudo agregar. Mantén presionado un espacio vacío de la pantalla de inicio y elige
+            «Widgets».
+          </AppText>
+        )}
         <View>
           <AppText variant="heading" accessibilityRole="header">Colores</AppText>
           {saveFailed ? (

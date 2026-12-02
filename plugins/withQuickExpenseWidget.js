@@ -6,6 +6,11 @@ const withMainSourceFiles = require('./withMainSourceFiles');
 // No lee ni muestra datos, por eso no necesita permisos ni tareas en segundo plano.
 const CLASS_NAME = 'QuickExpenseWidget';
 const ROUTE = 'quick-expense';
+
+// Pide a Android agregar el widget. La app la abre por enlace, y un enlace solo llega a
+// actividades exportadas; el permiso de firma impide que la abran otras apps.
+const PIN_CLASS_NAME = 'PinWidgetActivity';
+const PIN_HOST = 'pin';
 const RESOURCE = 'quick_expense_widget';
 
 function providerSource(packageName, scheme) {
@@ -36,11 +41,47 @@ public class ${CLASS_NAME} extends AppWidgetProvider {
 `;
 }
 
+function pinActivitySource(packageName) {
+  return `package ${packageName};
+
+import android.app.Activity;
+import android.appwidget.AppWidgetManager;
+import android.content.ComponentName;
+import android.os.Build;
+import android.os.Bundle;
+import android.widget.Toast;
+
+public class ${PIN_CLASS_NAME} extends Activity {
+  @Override
+  protected void onCreate(Bundle savedInstanceState) {
+    super.onCreate(savedInstanceState);
+    if (!requestPin()) {
+      Toast.makeText(this, R.string.${RESOURCE}_pin_unsupported, Toast.LENGTH_LONG).show();
+    }
+    finish();
+  }
+
+  private boolean requestPin() {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return false;
+    AppWidgetManager manager = getSystemService(AppWidgetManager.class);
+    if (manager == null || !manager.isRequestPinAppWidgetSupported()) return false;
+    try {
+      return manager.requestPinAppWidget(
+          new ComponentName(this, ${CLASS_NAME}.class), null, null);
+    } catch (IllegalStateException e) {
+      return false;
+    }
+  }
+}
+`;
+}
+
 const RESOURCES = {
   [`res/values/${RESOURCE}.xml`]: `<?xml version="1.0" encoding="utf-8"?>
 <resources>
   <string name="${RESOURCE}_label">Gasto rápido</string>
   <string name="${RESOURCE}_description">Registra un gasto escribiendo solo el monto</string>
+  <string name="${RESOURCE}_pin_unsupported">Tu pantalla de inicio no permite agregarlo desde aquí. Mantén presionado un espacio vacío y elige Widgets.</string>
 </resources>
 `,
   [`res/drawable/${RESOURCE}_background.xml`]: `<?xml version="1.0" encoding="utf-8"?>
@@ -105,13 +146,15 @@ const RESOURCES = {
 `,
 };
 
+function withoutName(items, name) {
+  return (items ?? []).filter((item) => item.$['android:name'] !== name);
+}
+
 function withReceiver(config) {
   return withAndroidManifest(config, (modConfig) => {
     const application = AndroidConfig.Manifest.getMainApplicationOrThrow(modConfig.modResults);
     const name = `.${CLASS_NAME}`;
-    application.receiver = (application.receiver ?? []).filter(
-      (receiver) => receiver.$['android:name'] !== name,
-    );
+    application.receiver = withoutName(application.receiver, name);
     application.receiver.push({
       $: {
         'android:name': name,
@@ -134,9 +177,53 @@ function withReceiver(config) {
   });
 }
 
+function withPinActivity(config) {
+  return withAndroidManifest(config, (modConfig) => {
+    const { manifest } = modConfig.modResults;
+    const application = AndroidConfig.Manifest.getMainApplicationOrThrow(modConfig.modResults);
+    const permission = `${modConfig.android.package}.permission.PIN_WIDGET`;
+    const name = `.${PIN_CLASS_NAME}`;
+
+    manifest.permission = withoutName(manifest.permission, permission);
+    manifest.permission.push({
+      $: { 'android:name': permission, 'android:protectionLevel': 'signature' },
+    });
+
+    application.activity = withoutName(application.activity, name);
+    application.activity.push({
+      $: {
+        'android:name': name,
+        'android:exported': 'true',
+        'android:permission': permission,
+        'android:excludeFromRecents': 'true',
+        'android:theme': '@android:style/Theme.NoDisplay',
+      },
+      'intent-filter': [
+        {
+          action: [{ $: { 'android:name': 'android.intent.action.VIEW' } }],
+          category: [{ $: { 'android:name': 'android.intent.category.DEFAULT' } }],
+          data: [
+            {
+              $: {
+                'android:scheme': `${modConfig.scheme}-widget`,
+                'android:host': PIN_HOST,
+              },
+            },
+          ],
+        },
+      ],
+    });
+    return modConfig;
+  });
+}
+
 module.exports = function withQuickExpenseWidget(config) {
-  return withMainSourceFiles(withReceiver(config), ({ packageName, javaDirectory, scheme }) => ({
-    ...RESOURCES,
-    [`${javaDirectory}/${CLASS_NAME}.java`]: providerSource(packageName, scheme),
-  }));
+  return withMainSourceFiles(
+    withPinActivity(withReceiver(config)),
+    ({ packageName, javaDirectory, scheme }) => ({
+      ...RESOURCES,
+      [`${javaDirectory}/${CLASS_NAME}.java`]: providerSource(packageName, scheme),
+      [`${javaDirectory}/${PIN_CLASS_NAME}.java`]: pinActivitySource(packageName),
+    }),
+  );
 };

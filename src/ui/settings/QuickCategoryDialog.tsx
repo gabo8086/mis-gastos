@@ -68,7 +68,7 @@ export function QuickCategoryDialog({
       )}
       <AppText variant="caption" color="onSurfaceVariant">
         Para usarlo fuera de la app, mantén presionado el ícono de Mis Gastos y toca «Gasto rápido».
-        También hay un widget para la pantalla de inicio.
+        En Configuración también puedes agregar un widget al inicio.
       </AppText>
       <View style={styles.actions}>
         <DialogButton label="Cerrar" onPress={onClose} />
