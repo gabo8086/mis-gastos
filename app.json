@@ -3,7 +3,7 @@
     "name": "Mis Gastos",
     "slug": "mis-gastos",
     "scheme": "misgastos",
-    "version": "1.2.0",
+    "version": "1.3.0",
     "platforms": [
       "android"
     ],
@@ -12,7 +12,7 @@
     "userInterfaceStyle": "light",
     "android": {
       "package": "com.gabo8086.misgastos",
-      "versionCode": 3,
+      "versionCode": 4,
       "allowBackup": false,
       "adaptiveIcon": {
         "backgroundColor": "#000000",
