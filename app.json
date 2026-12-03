@@ -33,6 +33,7 @@
       "./plugins/withQuickExpenseShortcut",
       "./plugins/withShortNativePaths",
       "./plugins/withReleaseSigning",
+      "./plugins/withSmsReader",
       "expo-sqlite",
       "@react-native-community/datetimepicker",
       [

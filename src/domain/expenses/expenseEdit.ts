@@ -17,16 +17,19 @@ export function toNewExpenseValues(expense: Expense): NewExpense {
   return { amount, description, dateMillis, categoryIds: categories.map(({ id }) => id) };
 }
 
-/** El orden de las categorías no cuenta como cambio. */
-export function hasChanges(form: ExpenseForm, expense: Expense): boolean {
-  const original = toExpenseForm(expense);
+/** El orden de las categorías y los espacios de la nota no cuentan como cambio. */
+export function formsDiffer(form: ExpenseForm, original: ExpenseForm): boolean {
   const sorted = (ids: readonly string[]) => [...ids].sort().join();
   return (
     form.amount !== original.amount ||
     form.day !== original.day ||
-    form.description.trim() !== original.description ||
+    form.description.trim() !== original.description.trim() ||
     sorted(form.categoryIds) !== sorted(original.categoryIds)
   );
+}
+
+export function hasChanges(form: ExpenseForm, expense: Expense): boolean {
+  return formsDiffer(form, toExpenseForm(expense));
 }
 
 /** Como `toNewExpense`, pero conserva la hora original si no se cambió el día. */

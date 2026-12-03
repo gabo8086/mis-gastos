@@ -6,7 +6,14 @@ import type { Database } from '../../data/db/database';
 import { loadQuickCategoryId } from '../../data/preferences/quickCategoryPreference';
 import { resolveQuickCategory } from '../../domain/categories/quickCategory';
 import { getExpense, listExpensesBetween } from '../../data/expenses/expenseRepository';
-import { monthRange } from '../../domain/dates/dates';
+import {
+  countPendingSinpe, getSinpe, listPendingSinpe, suggestSinpeCategories,
+} from '../../data/sinpe/sinpeRepository';
+import type { Category } from '../../domain/categories/category';
+import { isSameCategoryName } from '../../domain/categories/categoryName';
+import { addDays, monthRange, startOfDay } from '../../domain/dates/dates';
+import type { SinpeDetection } from '../../domain/sinpe/bcrSms';
+import { useSinpe } from '../sinpe/SinpeProvider';
 import { useExpenses } from './ExpensesProvider';
 
 type QueryState<T> =
@@ -83,4 +90,51 @@ export function useMonthExpenses() {
     [month, revision],
   );
   return useQuery(load);
+}
+
+const localDay = (millis: number) => ({ start: startOfDay(millis), end: addDays(millis, 1) });
+
+/** SINPE detectados que esperan que el usuario los agregue o los descarte. */
+export function usePendingSinpe() {
+  const { revision } = useExpenses();
+  const { revision: sinpeRevision } = useSinpe();
+  const load = useCallback(
+    (db: Database) => listPendingSinpe(db, localDay),
+    // También cambia si se guarda un gasto, por el aviso de posible duplicado.
+    [revision, sinpeRevision],
+  );
+  return useQuery(load);
+}
+
+export function usePendingSinpeCount() {
+  const { revision } = useExpenses();
+  const { revision: sinpeRevision } = useSinpe();
+  const load = useCallback((db: Database) => countPendingSinpe(db), [revision, sinpeRevision]);
+  return useQuery(load);
+}
+
+export interface SinpeDraft {
+  detection: SinpeDetection;
+  /** Las del último SINPE a la misma persona, o la categoría «SINPE» si existe. */
+  categoryIds: string[];
+}
+
+/** Lee el SINPE una sola vez, para que no cambie mientras se completa el gasto. */
+export function useSinpeDraft(receipt: string) {
+  const load = useCallback(async (db: Database): Promise<SinpeDraft | null> => {
+    const detection = await getSinpe(db, receipt);
+    if (!detection) return null;
+    const suggested = await suggestSinpeCategories(db, detection);
+    const categoryIds =
+      suggested.length > 0 ? suggested.map(({ id }) => id) : await sinpeCategory(db);
+    return { detection, categoryIds };
+  }, [receipt]);
+  return useQuery(load);
+}
+
+/** La categoría llamada «SINPE», si el usuario no la borró ni la renombró. */
+async function sinpeCategory(db: Database): Promise<string[]> {
+  const categories: Category[] = await listCategories(db);
+  const match = categories.find(({ name }) => isSameCategoryName(name, 'SINPE'));
+  return match ? [match.id] : [];
 }

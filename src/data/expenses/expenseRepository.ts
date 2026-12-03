@@ -25,14 +25,22 @@ async function linkCategories(db: Database, id: string, categoryIds: string[]): 
 /** Guarda el gasto con sus categorías y devuelve su id. */
 export async function insertExpense(db: Database, expense: NewExpense): Promise<string> {
   assertHasCategory(expense);
-  const id = await newUuid(db);
+  let id = '';
   await db.withTransactionAsync(async () => {
-    await db.runAsync(
-      'INSERT INTO expenses (id, amount, description, dateMillis) VALUES (?, ?, ?, ?)',
-      [id, expense.amount, expense.description, expense.dateMillis],
-    );
-    await linkCategories(db, id, expense.categoryIds);
+    id = await insertExpenseInTransaction(db, expense);
   });
+  return id;
+}
+
+/** Como `insertExpense`, para usar dentro de una transacción que ya está abierta. */
+export async function insertExpenseInTransaction(db: Database, expense: NewExpense): Promise<string> {
+  assertHasCategory(expense);
+  const id = await newUuid(db);
+  await db.runAsync(
+    'INSERT INTO expenses (id, amount, description, dateMillis) VALUES (?, ?, ?, ?)',
+    [id, expense.amount, expense.description, expense.dateMillis],
+  );
+  await linkCategories(db, id, expense.categoryIds);
   return id;
 }
 

@@ -57,10 +57,33 @@ async function allowManyCategories(db: Database): Promise<void> {
 }
 
 /**
+ * Guarda los SINPE que la app encontró en los SMS. El comprobante del banco es la llave,
+ * así el mismo SINPE nunca se detecta dos veces. Al aceptarlo se enlaza con su gasto.
+ */
+async function addSinpeDetections(db: Database): Promise<void> {
+  await db.execAsync(`
+    CREATE TABLE sinpe_detections (
+      receipt TEXT NOT NULL PRIMARY KEY,
+      amount INTEGER NOT NULL CHECK (typeof(amount) = 'integer' AND amount > 0),
+      recipient TEXT NOT NULL,
+      phone TEXT,
+      reason TEXT,
+      dateMillis INTEGER NOT NULL CHECK (typeof(dateMillis) = 'integer'),
+      status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'added', 'dismissed')),
+      expenseId TEXT REFERENCES expenses (id) ON DELETE SET NULL
+    );
+    CREATE INDEX index_sinpe_detections_status ON sinpe_detections (status, dateMillis);
+    CREATE INDEX index_sinpe_detections_expenseId ON sinpe_detections (expenseId);
+  `);
+}
+
+/**
  * La migración en la posición N lleva la base de la versión N a la N + 1.
  * Las migraciones publicadas no se editan: cada cambio de esquema agrega una.
  */
-const MIGRATIONS: readonly Migration[] = [createInitialSchema, allowManyCategories];
+const MIGRATIONS: readonly Migration[] = [
+  createInitialSchema, allowManyCategories, addSinpeDetections,
+];
 
 export const DATABASE_VERSION = MIGRATIONS.length;
 
